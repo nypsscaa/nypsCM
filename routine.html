@@ -152,6 +152,8 @@ th{color:var(--ink-soft);font-weight:700;font-size:14px}
 .choices button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .choices button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
 .boxes{display:inline-flex;gap:4px;vertical-align:middle}
+.boxes span.given{background:var(--line);border-color:var(--line);color:var(--ink-soft)}
+.boxes span.hole{border-color:var(--accent);color:var(--accent)}
 .boxes span{width:36px;height:48px;border:3px solid var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--en);font-weight:900;font-size:28px;background:#fff}
 .spell{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
 .spell input{font-size:30px;font-family:var(--en);font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:14px;width:min(340px,100%);text-align:center;-webkit-user-select:text;user-select:text}
@@ -349,7 +351,10 @@ function makeQ1(prevK) {
   const others = shuffle(ACTS.filter(x => x.k !== a.k)).slice(0, 3).map(x => x.k);
   if (type === 'A' || type === 'B') return { type, k: a.k, opts: shuffle([a.k, ...others]) };
   if (type === 'C') return { type, k: a.k, opts: ['get', 'have', 'go', 'do'] };
-  return { type: 'D', k: a.k, tries: 0 };
+  /* 拼字只挖掉幾個字母（不挖第一個字母）：3 字母以下挖 1 個、5 個以下挖 2 個、其他挖 3 個 */
+  const n = a.spell.length, hide = n <= 3 ? 1 : n <= 5 ? 2 : 3;
+  const holes = shuffle([...Array(n).keys()].slice(1)).slice(0, hide).sort((x, y) => x - y);
+  return { type: 'D', k: a.k, tries: 0, holes };
 }
 const restOf = (k) => ACT[k].ph.slice(ACT[k].verb.length + 1);   // 'do my homework' → 'my homework'
 
@@ -557,9 +562,9 @@ function s1HTML() {
     <div class="choices">${q.opts.map(v => `<button class="${cls(v)}" data-q1='"${v}"'>${v}</button>`).join('')}</div>`;
   if (q.type === 'D') {
     const w = a.spell, words = a.ph.split(' ');
-    const line = words.map(x => x === w ? `<span class="boxes" id="bx">${[...w].map(() => '<span></span>').join('')}</span>` : esc(x)).join(' ');
-    body = `<div class="qask">把格子裡的字拼出來</div><div class="qpic">${a.pic}</div><div class="qline">${line}</div>
-      <div class="spell"><input id="sp" maxlength="${w.length}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${fb ? 'disabled' : ''}>
+    const line = words.map(x => x === w ? `<span class="boxes" id="bx">${[...w].map((c, i) => q.holes.includes(i) ? '<span class="hole"></span>' : `<span class="given">${c}</span>`).join('')}</span>` : esc(x)).join(' ');
+    body = `<div class="qask">把空格的字母補起來（${q.holes.length} 個）</div><div class="qpic">${a.pic}</div><div class="qline">${line}</div>
+      <div class="spell"><input id="sp" maxlength="${q.holes.length}" placeholder="${q.holes.length} 個字母" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${fb ? 'disabled' : ''}>
       <button class="btn big" data-act="spell" ${fb ? 'disabled' : ''}>✔</button></div>`;
   }
   const fbHTML = fb ? `<div class="fb ${fb.ok ? 'ok' : 'bad'}">${fb.ok ? '✅ 答對了！' : `答案是 <span class="en">${esc(fb.show)}</span>`}</div>`
@@ -569,7 +574,7 @@ function s1HTML() {
 function answer1(v) {
   if (L.q1lock) return;
   const q = L.q1, a = ACT[q.k];
-  const right = q.type === 'C' ? a.verb : q.type === 'D' ? a.spell : q.k;
+  const right = q.type === 'C' ? a.verb : q.type === 'D' ? q.holes.map(i => a.spell[i]).join('') : q.k;
   const ok = q.type === 'D' ? String(v).trim().toLowerCase() === right : v === right;
   const show = q.type === 'C' ? `${a.verb} ${restOf(q.k)}` : a.ph;
   if (!ok && q.type === 'D' && !q.tries) { q.tries = 1; render(true); return; }
@@ -797,7 +802,7 @@ function render(force) {
   if (sp) { sp.oninput = () => paintBoxes(sp.value); sp.onkeydown = (e) => { if (e.key === 'Enter') answer1(sp.value); }; if (!L.q1fb) sp.focus({ preventScroll: true }); }
   tick();
 }
-function paintBoxes(v) { const bx = $('bx'); if (!bx) return; [...bx.children].forEach((c, i) => c.textContent = v[i] || ''); }
+function paintBoxes(v) { const bx = $('bx'); if (!bx) return; [...bx.querySelectorAll('.hole')].forEach((c, i) => c.textContent = v[i] || ''); }
 function boardSpeak() {
   const q = G.q3; if (G.stage !== 3 || !q || !L.sound) return;
   const k = `${q.id}:${q.say || 0}`;
