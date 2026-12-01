@@ -5,8 +5,8 @@
    使用這份設定的頁面：
      index.html        課室系統
      funday.html       賴床大作戰（5 年級）
-     routine.html      My Daily Routine 單字複習（6 年級）
      phonics.html      發音大亂鬥（5、6 年級）
+     routine.html      My Daily Routine 單字複習（6 年級）
    （簡報評量、餐廳點餐、天氣時光機已移到 _backup 資料夾，沒有上線）
    ══════════════════════════════════════════════════════════════════ */
 
