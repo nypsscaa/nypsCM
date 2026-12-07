@@ -6,6 +6,7 @@
      index.html        課室系統
      funday.html       賴床大作戰（5 年級）
      routine.html      My Daily Routine 單字複習（6 年級）
+     subject.html      My Favorite Subject 科目與所有格（5 年級）
      phonics.html      發音大亂鬥（5、6 年級）
      gacha.html        獎品扭蛋機（庫存存在雲端，只用到密碼）
    （簡報評量、餐廳點餐、天氣時光機已移到 _backup 資料夾，沒有上線）
@@ -14,14 +15,15 @@
 export const TEACHER_NAME = 'Ruby';      // 會顯示在控制台與學生待機畫面
 export const TEACHER_PASSWORD = 'edu';   // 所有頁面的老師密碼
 
-/* 班級名單：seat = 座號，name = 顯示的名字，en = 英文名（沒有就留空 ''） */
+/* 班級名單：seat = 座號，name = 顯示的名字，en = 英文名（沒有就留空 ''）
+   g = 性別（'b' 男生 / 'g' 女生），My Favorite Subject 用來判斷 his / her */
 export const ROSTER = {
   '5': [
-    { seat: 1, name: 'Jimmy', en: '' },
-    { seat: 2, name: 'Larry', en: '' },
-    { seat: 3, name: 'Joe',   en: '' },
-    { seat: 4, name: 'Riley', en: '' },
-    { seat: 5, name: 'Diana', en: '' }
+    { seat: 1, name: 'Jimmy', en: '', g: 'b' },
+    { seat: 2, name: 'Larry', en: '', g: 'b' },
+    { seat: 3, name: 'Joe',   en: '', g: 'b' },
+    { seat: 4, name: 'Riley', en: '', g: 'b' },
+    { seat: 5, name: 'Diana', en: '', g: 'g' }
   ],
   '6': [
     { seat: 1, name: 'Lola',    en: '' },

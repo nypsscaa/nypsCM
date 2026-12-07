@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>My Favorite Subject 科目與所有格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 教室主題：淡藍底、深藍字、紫色主色 */
+:root{
+  --ink:#24304a; --ink-soft:#66708a;
+  --paper:#eef4ff; --card:#ffffff; --line:#d6e0f3;
+  --accent:#6c4ce0; --accent-soft:#ece7fd;
+  --blue:#2f8fce; --blue-soft:#e2f1fb;
+  --ok:#2e8b57; --ok-bg:#e4f4ea; --bad:#c2465a; --bad-bg:#fbe7ea; --warn:#c98a12; --warn-bg:#fdf3dc;
+  --display:'LXGW WenKai TC','Noto Sans TC','PingFang TC',sans-serif;
+  --body:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --en:'Nunito','Avenir Next','Helvetica Neue',Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.35;cursor:not-allowed}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+.en{font-family:var(--en);font-weight:800}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.grow{flex:1}
+.sub{color:var(--ink-soft);font-size:15px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel{margin-top:14px}
+.btn{padding:12px 20px;border-radius:14px;font-weight:800;background:var(--accent);color:#fff;min-height:50px}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.warn{background:var(--warn)}
+.btn.small{min-height:40px;padding:6px 14px;font-size:15px}
+.btn.big{font-size:24px;min-height:72px;padding:14px 28px;border-radius:18px}
+.btn.arm{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
+.link{color:var(--ink-soft);text-decoration:underline;font-size:14px;padding:6px}
+.conn{position:fixed;left:50%;top:8px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 14px;border-radius:99px;font-size:14px;z-index:90}
+
+.hero{text-align:center;margin:24px 0 20px}
+.hero .logo{font-size:64px;line-height:1}
+.hero h1{font-size:38px;margin-top:6px}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.nm{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:20px 10px;text-align:center}
+.nm .seat{font-family:var(--en);font-weight:900;font-size:22px;color:var(--accent)}
+.nm b{font-family:var(--display);font-size:28px;display:block}
+
+.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .me{font-weight:900;font-family:var(--display);font-size:20px}
+.bar .rd{font-size:15px;opacity:.85}
+.bar .timer{font-family:var(--en);font-weight:900;font-size:30px;min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
+.bar .timer.low{color:#ffb4a2}
+.bar .pts{font-weight:900;background:var(--accent);padding:3px 12px;border-radius:99px}
+.bar .link{color:#c8d0e0}
+
+.notice{text-align:center;padding:30px 16px}
+.notice .ic{font-size:72px;line-height:1.1}
+.notice h2{font-size:32px;margin-top:8px}
+.notice p{color:var(--ink-soft);font-size:18px;margin:8px 0 0}
+.say{background:var(--blue-soft);border-left:6px solid var(--blue);border-radius:12px;padding:10px 14px;margin:8px 0}
+.say .w{font-size:14px;color:var(--ink-soft);font-weight:700}
+.say .line{font-size:26px}
+.say.alt{background:var(--accent-soft);border-color:var(--accent)}
+.say.done{background:var(--ok-bg);border-color:var(--ok)}
+.say.now{box-shadow:0 0 0 3px var(--warn);background:var(--warn-bg);border-color:var(--warn)}
+.who{text-align:center;font-size:24px;font-weight:900;font-family:var(--display);margin:4px 0 10px}
+.who b{color:var(--accent)}
+.mission{background:var(--warn-bg);border:3px dashed var(--warn);border-radius:18px;padding:14px 16px;font-size:20px;font-weight:800;text-align:center}
+.go{position:sticky;bottom:0;margin-top:16px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.go .t{flex:1;font-size:18px;min-width:200px}
+.lab{font-size:16px;font-weight:800;margin:14px 0 6px}
+
+.bigtime{font-family:var(--en);font-weight:900;font-size:120px;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.bigtime.low{color:var(--bad)}
+.stats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 22px;text-align:center}
+.stat b{display:block;font-family:var(--en);font-size:56px;line-height:1.1;color:var(--accent)}
+
+.att{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.att button{padding:8px 14px;border-radius:99px;border:2px solid var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:800}
+.att button.off{border-color:var(--line);background:#f4f4f4;color:#999;text-decoration:line-through}
+.seg{display:inline-flex;border:2px solid var(--accent);border-radius:12px;overflow:hidden}
+.seg button{padding:6px 12px;font-weight:800;color:var(--accent)}
+.seg button.on{background:var(--accent);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center}
+th{color:var(--ink-soft);font-weight:700;font-size:14px}
+
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:14px 26px;border-radius:18px;font-size:26px;font-weight:900;font-family:var(--display);
+  box-shadow:0 10px 30px rgba(0,0,0,.2);animation:pop .25s ease-out;max-width:92vw;text-align:center}
+.toast.ok{background:var(--ok);color:#fff}.toast.bad{background:var(--bad);color:#fff}.toast.warn{background:var(--warn);color:#fff}.toast.info{background:var(--ink);color:#fff}
+@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:360px}
+.modal input{width:100%;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);margin:12px 0}
+
+/* ── 題目 ── */
+.stagebig{font-size:22px;font-weight:900;font-family:var(--display);text-align:center;margin:6px 0 2px}
+.qpic{font-size:104px;line-height:1.1;text-align:center;margin:6px 0 0}
+.qzh{text-align:center;font-family:var(--display);font-weight:900;font-size:24px;color:var(--ink-soft)}
+.qline{font-family:var(--en);font-weight:900;font-size:38px;text-align:center;margin:6px 0 14px}
+.qline u{display:inline-block;min-width:110px;border-bottom:4px solid var(--ink);text-decoration:none;color:var(--accent)}
+.qask{text-align:center;color:var(--ink-soft);font-size:18px;font-weight:700}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.choices button{background:#fff;border:3px solid var(--line);border-radius:18px;padding:12px;font-family:var(--en);font-weight:800;font-size:28px;min-height:84px}
+.choices button.pic{font-size:50px;line-height:1.1}
+.choices button.pic small{display:block;font-family:var(--display);font-size:18px;color:var(--ink-soft)}
+.choices button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.choices button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.boxes{display:inline-flex;gap:4px;vertical-align:middle;flex-wrap:wrap;justify-content:center}
+.boxes span{width:36px;height:48px;border:3px solid var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--en);font-weight:900;font-size:28px;background:#fff}
+.boxes span.given{background:var(--line);border-color:var(--line);color:var(--ink-soft)}
+.boxes span.hole{border-color:var(--accent);color:var(--accent)}
+.boxes span.gap{width:18px;border:0;background:none}
+.spell{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
+.spell input{font-size:30px;font-family:var(--en);font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:14px;width:min(340px,100%);text-align:center;-webkit-user-select:text;user-select:text}
+.fb{text-align:center;font-size:22px;font-weight:900;margin-top:12px;min-height:34px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+
+/* 科目按鈕 */
+.subjs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.subjs button{background:#fff;border:3px solid var(--line);border-radius:16px;padding:8px 6px;font-family:var(--en);font-weight:800;font-size:19px;min-height:96px;line-height:1.2}
+.subjs button .e{display:block;font-size:38px;line-height:1.15}
+.subjs button small{display:block;font-family:var(--display);font-size:13px;color:var(--ink-soft)}
+.subjs button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.subjs button.on small{color:#fff}
+.subjs button.pe{opacity:1;background:repeating-linear-gradient(-45deg,#f6f6f6 0 10px,#ececec 10px 20px);color:#999;border-style:dashed}
+.subjs button.pe small{color:var(--bad);font-weight:900}
+.pros{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pros button{background:#fff;border:3px solid var(--line);border-radius:16px;font-family:var(--en);font-weight:900;font-size:30px;min-height:72px}
+.pros button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+
+/* 我的最愛卡 */
+.favcard{display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid var(--accent);border-radius:22px;padding:14px 24px;margin:10px auto;max-width:520px}
+.favcard .big{font-size:90px;line-height:1.1}
+.favcard .line{font-family:var(--en);font-weight:900;font-size:30px;text-align:center}
+
+/* 場景：誰在說、說誰 */
+.scene{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
+.pp{display:inline-flex;flex-direction:column;align-items:center;background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px 14px;min-width:100px;font-family:var(--display);font-weight:900;font-size:22px}
+.pp .av{font-size:46px;line-height:1.1}
+.pp .rl{font-size:13px;color:var(--ink-soft);font-weight:700}
+.pp.spk{border-color:var(--accent);background:var(--accent-soft)}
+.pp.tgt{border-color:var(--blue);background:var(--blue-soft)}
+.pp.me{outline:4px solid var(--warn);outline-offset:2px}
+.arrow{font-size:34px;font-weight:900;color:var(--ink-soft)}
+.tag{text-align:center;font-weight:800;color:var(--ink-soft);font-size:18px}
+.bigline{font-family:var(--en);font-weight:900;font-size:46px;text-align:center;line-height:1.25}
+.lines{max-width:820px;margin:10px auto 0}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.chip{padding:6px 14px;border-radius:99px;background:var(--line);font-weight:800;font-size:18px}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.on{background:var(--accent);color:#fff}
+.board-score{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.board-score div{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center;font-weight:800;font-size:20px}
+.board-score b{display:block;font-family:var(--en);font-size:40px;color:var(--accent)}
+
+.stagebtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stagebtns button{background:#fff;border:3px solid var(--line);border-radius:16px;padding:12px;text-align:left;font-weight:800;font-size:18px;min-height:64px}
+.stagebtns button small{display:block;font-weight:600;font-size:13px;color:var(--ink-soft)}
+.stagebtns button.on{border-color:var(--accent);background:var(--accent-soft)}
+.key{background:var(--warn-bg);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:18px}
+.key .en{font-size:22px}
+@media (max-width:760px){
+  .bigtime{font-size:80px}
+  .bar .timer{font-size:24px}
+  .say .line{font-size:20px}
+  .qline{font-size:28px}
+  .bigline{font-size:30px}
+  .choices button{font-size:22px}
+  .subjs{grid-template-columns:repeat(2,1fr)}
+  .pros button{font-size:22px}
+  .pp{min-width:80px;font-size:18px}.pp .av{font-size:36px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="conn" class="conn">連線中…</div>
+
+<section id="v-start" class="wrap" hidden>
+  <div class="hero">
+    <div class="logo">🎨🔢🔬🎵</div>
+    <h1>My Favorite Subject</h1>
+    <p class="sub">你是誰？點自己的名字</p>
+  </div>
+  <div class="names" id="names"></div>
+  <div class="row" style="justify-content:center;margin-top:28px;gap:24px">
+    <button class="link" data-role="board">📺 大螢幕</button>
+    <button class="link" data-role="teacher">🧑‍🏫 老師</button>
+  </div>
+</section>
+
+<section id="v-main" hidden>
+  <div class="bar">
+    <span class="me" id="b-me"></span>
+    <span class="rd" id="b-rd"></span>
+    <span class="grow"></span>
+    <span class="timer" id="b-timer"></span>
+    <span class="grow"></span>
+    <span class="pts" id="b-pts"></span>
+    <button class="link" id="b-switch">換人</button>
+  </div>
+  <main class="wrap" id="stage"></main>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+<div id="m-pass" class="modal" hidden>
+  <div class="box">
+    <h3>老師密碼</h3>
+    <input id="m-pass-in" type="password" autocomplete="off">
+    <div class="row spread"><button class="btn ghost small" id="m-pass-x">取消</button><button class="btn small" id="m-pass-ok">進入</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, collection, onSnapshot, runTransaction, updateDoc, increment, addDoc, getDocs,
+         serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { ROSTER as CLASS_ROSTER, TEACHER_NAME, TEACHER_PASSWORD, firebaseConfig, APP_ID } from './config.js';
+
+/* ══════════════════════════════════════════════════════════════════
+   ①  設定 —— 名單、性別（g: 'b' 男生 / 'g' 女生）與密碼在 config.js
+   ══════════════════════════════════════════════════════════════════ */
+const GRADE = '5';
+const ROSTER = CLASS_ROSTER[GRADE];
+
+/* 課本 8 個科目。PE 不能選成「最喜歡」，也不考拼字 */
+const SUBJ = [
+  { k: 'art',     w: 'art',            pic: '🎨', zh: '美術' },
+  { k: 'chinese', w: 'Chinese',        pic: '🀄', zh: '國語' },
+  { k: 'english', w: 'English',        pic: '🔤', zh: '英語' },
+  { k: 'math',    w: 'math',           pic: '🔢', zh: '數學' },
+  { k: 'music',   w: 'music',          pic: '🎵', zh: '音樂' },
+  { k: 'pe',      w: 'PE',             pic: '🏀', zh: '體育' },
+  { k: 'science', w: 'science',        pic: '🔬', zh: '自然' },
+  { k: 'social',  w: 'social studies', pic: '🌏', zh: '社會' }
+];
+const SB = Object.fromEntries(SUBJ.map(s => [s.k, s]));
+const FAV = SUBJ.filter(s => s.k !== 'pe');            // 可以選成最喜歡、也考拼字的 7 科
+const PROS = ['my', 'your', 'his', 'her'];             // 這一版只練這 4 個（our / their 之後再加）
+const STAGES = [
+  null,
+  { ic: '🔤', zh: '單字熱身',   en: 'Warm-up',          sub: '看圖選字、看字選圖、拼字',              dur: 180 },
+  { ic: '⭐', zh: '我的最愛',   en: 'My Favorite',      sub: '選自己最喜歡的科目 → 輪流站起來說',    dur: 0 },
+  { ic: '🔄', zh: '換誰說？',   en: 'My / Your / His / Her', sub: '看誰在說、在說誰，選對的字＋科目', dur: 0 },
+  { ic: '🎤', zh: '訪問接力',   en: 'Ask & Tell',       sub: '問 → 答 → 轉問別人 → 轉述',            dur: 0 }
+];
+const DURATIONS = [[0, '不計時'], [120, '2 分'], [180, '3 分'], [240, '4 分'], [300, '5 分']];
+
+/* ══════════════════════════════════════════════════════════════════
+   ②  Firebase（與 index.html 同一個專案、同一個 APP_ID）
+   ══════════════════════════════════════════════════════════════════ */
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const docRef = (col, id) => doc(db, 'artifacts', APP_ID, 'public', 'data', col, id);
+const colRef = (col)     => collection(db, 'artifacts', APP_ID, 'public', 'data', col);
+const gameRef = docRef(`subject_${GRADE}`, 'current');
+const logCol  = colRef(`subjectLog_${GRADE}`);
+
+/* ══════════════════════════════════════════════════════════════════
+   ③  小工具
+   ══════════════════════════════════════════════════════════════════ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rand = (n) => Math.floor(Math.random() * n);
+const pick = (a) => a[rand(a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const rosterOf = (seat) => ROSTER.find(r => r.seat === +seat) || {};
+const nameOf = (seat) => seat === 'T' ? TEACHER_NAME : (rosterOf(seat).name || '?');
+const gOf = (seat) => seat === 'T' ? null : (rosterOf(seat).g || null);
+const hisHer = (seat) => gOf(seat) === 'g' ? 'her' : 'his';
+const avatar = (seat) => seat === 'T' ? '🧑‍🏫' : gOf(seat) === 'g' ? '👧' : gOf(seat) === 'b' ? '👦' : '🙂';
+const present = (s = G) => ROSTER.map(r => r.seat).filter(x => !s.absent.includes(x));
+const withFav = (s = G) => present(s).filter(x => s.my[x] && SB[s.my[x]]);
+const fmt = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const favLine = (pro, k) => `${cap(pro)} favorite subject is ${SB[k].w}.`;
+const askLine = (pro) => `What's ${pro} favorite subject?`;
+const BL = '____';
+
+/* 朗讀（大螢幕或老師這台） */
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.8;
+    const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+
+/* ── 第 1 關題目：A 看圖選字　B 看字選圖　C 拼字（PE 不考拼字） ── */
+function makeQ1(prevK) {
+  let a; do { a = pick(SUBJ); } while (a.k === prevK);
+  const r = Math.random();
+  let type = r < .3 ? 'A' : r < .55 ? 'B' : 'C';
+  if (type === 'C' && a.k === 'pe') type = 'A';
+  const others = shuffle(SUBJ.filter(x => x.k !== a.k)).slice(0, 3).map(x => x.k);
+  if (type !== 'C') return { type, k: a.k, opts: shuffle([a.k, ...others]) };
+  /* 挖掉幾個字母：不挖每個字的第一個字母、不挖空格 */
+  const w = a.w, ok = [...w].map((c, i) => i).filter(i => w[i] !== ' ' && i > 0 && w[i - 1] !== ' ');
+  const n = w.replace(/ /g, '').length, hide = n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
+  const holes = shuffle(ok).slice(0, hide).sort((x, y) => x - y);
+  return { type: 'C', k: a.k, tries: 0, holes };
+}
+
+/* ── 第 3 關題目：用大家真正選的最愛出題 ──
+   self     X 說自己　　　　　 → My ___ + X 的科目
+   about    X 指著 Y 跟大家說  → His/Her ___ + Y 的科目
+   askyou   X 問 Y　　　　　　 → What's your ...?
+   askabout X 指著 Y 問 Z　　　 → What's his/her ...?            */
+const Q3W = { self: 2, about: 4, askyou: 2, askabout: 3 };
+function makeQ3(s, prevType) {
+  const P = withFav(s), PG = P.filter(x => gOf(x));
+  const can = { self: P.length >= 1, askyou: P.length >= 2, about: PG.length >= 1 && P.length >= 2, askabout: PG.length >= 1 && P.length >= 2 };
+  let types = Object.keys(Q3W).filter(t => can[t]);
+  if (!types.length) return null;
+  if (types.length > 1) types = types.filter(t => t !== prevType);
+  const bag = types.flatMap(t => Array(Q3W[t]).fill(t)), type = pick(bag);
+  const q = { id: Math.random().toString(36).slice(2, 9), type, revealed: false, say: 0 };
+  if (type === 'self') { q.x = pick(P); q.pro = 'my'; q.subj = s.my[q.x]; }
+  else if (type === 'askyou') { q.x = pick(P); q.y = pick(P.filter(v => v !== q.x)); q.pro = 'your'; q.subj = null; }
+  else {
+    q.y = pick(PG); q.x = pick(P.filter(v => v !== q.y)); q.pro = hisHer(q.y);
+    if (type === 'about') q.subj = s.my[q.y];
+    else { const z = P.filter(v => v !== q.x && v !== q.y); q.z = z.length ? pick(z) : 'T'; q.subj = null; }
+  }
+  return q;
+}
+const isQ = (q) => q.type === 'askyou' || q.type === 'askabout';
+const q3Full = (q) => isQ(q) ? askLine(q.pro) : favLine(q.pro, q.subj);
+/* 學生正在填的句子（pro / subj 沒選就是空格） */
+function q3Line(q, pro, subj) {
+  const P = pro ? `<u>${isQ(q) ? pro : cap(pro)}</u>` : `<u>&nbsp;</u>`;
+  if (isQ(q)) return `What's ${P} favorite subject?`;
+  return `${P} favorite subject is <u>${subj ? esc(SB[subj].w) : '&nbsp;'}</u>.`;
+}
+function q3Tag(q) {
+  const N = (x) => esc(nameOf(x));
+  return { self: `${N(q.x)} 說自己最喜歡的科目`, about: `${N(q.x)} 指著 ${N(q.y)}，跟大家說`,
+           askyou: `${N(q.x)} 問 ${N(q.y)}`, askabout: `${N(q.x)} 指著 ${N(q.y)}，問 ${N(q.z)}` }[q.type];
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ④  共用狀態（transaction）
+   ══════════════════════════════════════════════════════════════════ */
+const blankS2 = () => ({ phase: 'set', ring: null, idx: 0, revealed: false });
+const blankS4 = () => ({ ring: null, turn: 0, step: 0, n: 0 });
+const blank = () => ({ absent: [], stage: 0, durs: { 1: 180, 2: 0, 3: 0, 4: 0 }, endAt: 0, stats: {},
+  my: {}, s2: blankS2(), q3: null, q3ans: {}, q3n: 0, s3hint: false, s4: blankS4(), last: null });
+let G = blank(), ready = false;
+const fill = (s) => { s.s2 = Object.assign(blankS2(), s.s2 || {}); s.s4 = Object.assign(blankS4(), s.s4 || {}); return s; };
+function note(s, kind, text) { s.last = { kind, text, at: Date.now(), id: Math.random().toString(36).slice(2) }; }
+const st0 = () => ({ s1: 0, s1n: 0, s2: 0, s3: 0, s3n: 0, s4: 0 });
+function statOf(s, seat) { s.stats[seat] = Object.assign(st0(), s.stats[seat] || {}); return s.stats[seat]; }
+
+async function act(fn) {
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(gameRef);
+      const s = fill(Object.assign(blank(), snap.exists() ? snap.data() : {}));
+      if (fn(s) === false) return;
+      tx.set(gameRef, JSON.parse(JSON.stringify(s)));
+    });
+  } catch (e) { console.error(e); toast({ kind: 'bad', text: '連線有問題，請再按一次' }); }
+}
+async function bump(fields) {
+  const u = {};
+  for (const [f, n] of Object.entries(fields)) u[`stats.${L.seat}.${f}`] = increment(n);
+  try { await updateDoc(gameRef, u); } catch (e) { console.error(e); }
+}
+async function patch(u) {
+  try { await updateDoc(gameRef, u); return true; }
+  catch (e) { console.error(e); toast({ kind: 'bad', text: '連線有問題，請再按一次' }); return false; }
+}
+
+/* 第 4 關：A 問 B → B 答 → A 指著 B 問 C → C 轉述。只有 2 人時由老師問第 3 句 */
+function pr4(s = G) {
+  const r = s.s4.ring; if (!r || r.length < 2) return null;
+  const n = r.length, t = s.s4.turn;
+  const A = r[t % n], B = r[(t + 1) % n], C = n >= 3 ? r[(t + 2) % n] : A, Q = n >= 3 ? A : 'T';
+  return { A, B, C, Q };
+}
+function lines4(p, s = G) {
+  const k = s.my[p.B], hp = hisHer(p.B), w = k ? SB[k].w : '?';
+  return [
+    { sp: p.A, to: p.B,          full: askLine('your'),                blank: `What's ${BL} favorite subject?`,  how: `問 ${nameOf(p.B)}` },
+    { sp: p.B, to: p.A,          full: `My favorite subject is ${w}.`, blank: `${BL} favorite subject is ${BL}.`, how: `回答 ${nameOf(p.A)}` },
+    { sp: p.Q, to: p.C, pt: p.B, full: askLine(hp),                    blank: `What's ${BL} favorite subject?`,  how: `指著 ${nameOf(p.B)}，問 ${nameOf(p.C)}` },
+    { sp: p.C, to: p.Q,          full: `${cap(hp)} favorite subject is ${w}.`, blank: `${BL} favorite subject is ${BL}.`, how: `回答 ${nameOf(p.Q)}` }
+  ];
+}
+
+const A = {
+  absent: (seat) => act(s => { s.absent = s.absent.includes(seat) ? s.absent.filter(x => x !== seat) : [...s.absent, seat]; }),
+  stage: (n) => act(s => {
+    s.stage = n; const d = s.durs[n] || 0; s.endAt = d ? Date.now() + d * 1000 : 0;
+    if (n === 3 && !s.q3) { s.q3 = makeQ3(s, null); s.q3ans = {}; s.q3n = s.q3 ? 1 : 0; }
+    if (n) note(s, 'info', `${STAGES[n].ic} 第 ${n} 關：${STAGES[n].zh}`);
+  }),
+  dur: (d) => act(s => { if (!s.stage) return false; s.durs[s.stage] = d; s.endAt = d ? Date.now() + d * 1000 : 0; }),
+  /* 第 2 關 */
+  phase2: (p) => act(s => {
+    if (p === 'share') {
+      const ring = shuffle(withFav(s)); if (!ring.length) return false;
+      Object.assign(s.s2, { phase: 'share', ring, idx: 0, revealed: false });
+      note(s, 'info', '🎤 輪流發表！');
+    } else s.s2.phase = 'set';
+  }),
+  next2: () => act(s => { const r = s.s2.ring; if (!r) return false; s.s2.idx = (s.s2.idx + 1) % r.length; s.s2.revealed = false; }),
+  ok2: () => act(s => {
+    const r = s.s2.ring; if (!r || s.s2.revealed) return false;
+    s.s2.revealed = true; statOf(s, r[s.s2.idx]).s2++; note(s, 'ok', '👏 說得好！');
+  }),
+  /* 第 3 關 */
+  next3: () => act(s => { const q = makeQ3(s, s.q3 && s.q3.type); if (!q) return false; s.q3 = q; s.q3ans = {}; s.q3n = (s.q3n || 0) + 1; }),
+  hint3: () => act(s => { s.s3hint = !s.s3hint; }),
+  say3: () => act(s => { if (!s.q3) return false; s.q3.say = (s.q3.say || 0) + 1; }),
+  reveal3: () => act(s => {
+    const q = s.q3; if (!q || q.revealed) return false;
+    q.revealed = true; let right = 0;
+    for (const seat of present(s)) {
+      const st = statOf(s, seat), a = s.q3ans[seat];
+      st.s3n++;
+      if (a && a.id === q.id && a.pro === q.pro && (a.subj || null) === (q.subj || null)) { st.s3++; right++; }
+    }
+    note(s, 'info', `答案：${q3Full(q)}　${right} 人答對`);
+  }),
+  /* 第 4 關 */
+  start4: () => act(s => {
+    const ring = shuffle(withFav(s)); if (ring.length < 2) return false;
+    Object.assign(s.s4, { ring, turn: 0, step: 0, n: 1 });
+    note(s, 'info', '🎤 訪問接力開始！');
+  }),
+  ok4: (n, step) => act(s => {
+    const s4 = s.s4; if (s4.n !== n || s4.step !== step) return false;
+    const p = pr4(s); if (!p) return false;
+    const sp = lines4(p, s)[step].sp;
+    if (sp !== 'T') statOf(s, sp).s4++;
+    if (step < 3) { s4.step++; note(s, 'ok', '✅'); }
+    else { s4.turn = (s4.turn + 1) % s4.ring.length; s4.step = 0; s4.n++; note(s, 'ok', '🎉 完成一組！換下一組'); }
+  }),
+  again4: () => act(s => { if (!pr4(s)) return false; note(s, 'warn', '🔁 再說一次！'); }),
+  skip4: () => act(s => { const s4 = s.s4; if (!pr4(s)) return false; s4.turn = (s4.turn + 1) % s4.ring.length; s4.step = 0; s4.n++; note(s, 'info', '⏭ 換下一組'); }),
+  reset: (keepMy) => act(s => { const my = s.my; Object.assign(s, blank(), { absent: s.absent, durs: s.durs, my: keepMy ? my : {} }); })
+};
+
+/* ══════════════════════════════════════════════════════════════════
+   ⑤  畫面
+   ══════════════════════════════════════════════════════════════════ */
+const L = { role: null, seat: null, key: null, armed: null, logs: null, shown: null, over: null,
+  q1: null, q1fb: null, q1lock: false, pick2: null, edit2: false, a3: {}, sound: false, spoken: null };
+
+function show(v) { $('v-start').hidden = v !== 'start'; $('v-main').hidden = v !== 'main'; }
+function setSeat(seat) { L.role = 'student'; L.seat = seat; store.set('sj-seat', seat); store.del('sj-role'); show('main'); L.key = null; render(); }
+function setRole(r) { L.role = r; L.seat = null; store.del('sj-seat'); if (r !== 'teacher') store.set('sj-role', r); show('main'); L.key = null; if (r === 'teacher') loadLogs(); render(); }
+function renderNames() { $('names').innerHTML = ROSTER.map(r => `<button class="nm" data-seat="${r.seat}"><span class="seat">${r.seat}</span><b>${esc(r.name)}</b></button>`).join(''); }
+
+const timeOver = () => !!G.endAt && Date.now() >= G.endAt;
+function tick() {
+  const el = $('b-timer');
+  let txt = '';
+  if (G.stage && G.endAt) { const ms = Math.max(0, G.endAt - Date.now()); txt = fmt(ms); el.classList.toggle('low', ms <= 20000); }
+  else el.classList.remove('low');
+  el.textContent = txt;
+  const bt = document.querySelector('.bigtime[data-timer]'); if (bt) { bt.textContent = txt; bt.classList.toggle('low', el.classList.contains('low')); }
+  const o = timeOver(); if (L.over !== null && o !== L.over && L.role === 'student') { L.over = o; render(true); } L.over = o;
+}
+function myPts() {
+  const s = Object.assign(st0(), G.stats[L.seat] || {});
+  return ['', `✔ ${s.s1}`, `⭐ ${s.s2}`, `✔ ${s.s3}`, `🎤 ${s.s4}`][G.stage] || '';
+}
+function renderBar() {
+  const RL = { board: '📺 大螢幕', teacher: '🧑‍🏫 老師' };
+  $('b-me').textContent = L.role === 'student' ? nameOf(L.seat) : RL[L.role];
+  $('b-switch').textContent = L.role === 'student' ? '不是我' : '換角色';
+  $('b-rd').textContent = G.stage ? `${STAGES[G.stage].ic} 第 ${G.stage} 關・${STAGES[G.stage].zh}` : '等老師開始';
+  const p = L.role === 'student' ? myPts() : '';
+  $('b-pts').textContent = p; $('b-pts').hidden = !p;
+  tick();
+}
+const waitHTML = (icon, title, text) => `<div class="notice"><div class="ic">${icon}</div><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}</div>`;
+/* 一個人（cls: spk 說話的人 / tgt 被說的人） */
+const ppl = (seat, cls = '', rl = '') => `<span class="pp ${cls} ${L.role === 'student' && seat === L.seat ? 'me' : ''}"><span class="av">${avatar(seat)}</span>${esc(nameOf(seat))}${rl ? `<span class="rl">${rl}</span>` : ''}</span>`;
+function favCard(seat, title) {
+  const k = G.my[seat]; if (!k) return '';
+  return `<div class="favcard">${title ? `<div class="sub">${title}</div>` : ''}<div class="big">${SB[k].pic}</div><div class="line">${esc(favLine('my', k))}</div></div>`;
+}
+const favChips = () => `<div class="chips">${withFav().map(x => `<span class="chip">${esc(nameOf(x))} ${SB[G.my[x]].pic} <span class="en">${esc(SB[G.my[x]].w)}</span></span>`).join('')}</div>`;
+
+/* ── 學生 ── */
+function studentHTML() {
+  if (G.absent.includes(L.seat)) return waitHTML('🙋', '你今天被記缺席', '如果你有來，請跟老師說。');
+  if (!G.stage) return waitHTML('📚', '等老師開始', '準備好平板，眼睛看老師');
+  return [null, s1HTML, s2HTML, s3HTML, s4HTML][G.stage]();
+}
+
+/* 第 1 關 */
+function s1HTML() {
+  const s = Object.assign(st0(), G.stats[L.seat] || {});
+  if (timeOver()) return waitHTML('⏰', '時間到！', `你答對 ${s.s1} 題（共 ${s.s1n} 題）`);
+  if (!L.q1) L.q1 = makeQ1(null);
+  const q = L.q1, a = SB[q.k], fb = L.q1fb;
+  const cls = (v) => !fb ? '' : v === fb.right ? 'right' : v === fb.pick ? 'wrong' : '';
+  let body = '';
+  if (q.type === 'A') body = `<div class="qask">這是哪一科？</div><div class="qpic">${a.pic}</div><div class="qzh">${a.zh}</div>
+    <div class="choices">${q.opts.map(k => `<button class="${cls(k)}" data-q1='"${k}"'>${esc(SB[k].w)}</button>`).join('')}</div>`;
+  if (q.type === 'B') body = `<div class="qask">哪一張圖？</div><div class="qline">${esc(a.w)}</div>
+    <div class="choices">${q.opts.map(k => `<button class="pic ${cls(k)}" data-q1='"${k}"'>${SB[k].pic}<small>${SB[k].zh}</small></button>`).join('')}</div>`;
+  if (q.type === 'C') {
+    const boxes = [...a.w].map((c, i) => c === ' ' ? '<span class="gap"></span>' : q.holes.includes(i) ? '<span class="hole"></span>' : `<span class="given">${c}</span>`).join('');
+    body = `<div class="qask">把空格的字母補起來（${q.holes.length} 個）</div><div class="qpic">${a.pic}</div><div class="qzh">${a.zh}</div>
+      <div class="qline"><span class="boxes" id="bx">${boxes}</span></div>
+      <div class="spell"><input id="sp" maxlength="${q.holes.length}" placeholder="${q.holes.length} 個字母" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${fb ? 'disabled' : ''}>
+      <button class="btn big" data-act="spell" ${fb ? 'disabled' : ''}>✔</button></div>`;
+  }
+  const fbHTML = fb ? `<div class="fb ${fb.ok ? 'ok' : 'bad'}">${fb.ok ? '✅ 答對了！' : `答案是 <span class="en">${esc(a.w)}</span>`}</div>`
+    : (q.type === 'C' && q.tries ? `<div class="fb bad">再試一次！</div>` : '<div class="fb"></div>');
+  return `<div class="card">${body}${fbHTML}</div>`;
+}
+function answer1(v) {
+  if (L.q1lock) return;
+  const q = L.q1, a = SB[q.k];
+  const right = q.type === 'C' ? q.holes.map(i => a.w[i]).join('') : q.k;
+  const ok = q.type === 'C' ? String(v).trim().toLowerCase() === right.toLowerCase() : v === right;
+  if (!ok && q.type === 'C' && !q.tries) { q.tries = 1; render(true); return; }
+  L.q1lock = true; L.q1fb = { ok, pick: v, right };
+  bump(ok ? { s1: 1, s1n: 1 } : { s1n: 1 });
+  render(true);
+  setTimeout(() => { L.q1 = makeQ1(q.k); L.q1fb = null; L.q1lock = false; if (G.stage === 1) render(true); }, ok ? 800 : 2000);
+}
+
+/* 第 2 關 */
+function subjBtns(cur) {
+  return `<div class="subjs">${SUBJ.map(s => s.k === 'pe'
+    ? `<button class="pe" data-pe="1"><span class="e">${s.pic}</span>PE<small>大家都愛，不能選！</small></button>`
+    : `<button class="${cur === s.k ? 'on' : ''}" data-pick2="${s.k}"><span class="e">${s.pic}</span>${esc(s.w)}<small>${s.zh}</small></button>`).join('')}</div>`;
+}
+function s2HTML() {
+  const s2 = G.s2, me = L.seat, saved = !!G.my[me];
+  if (s2.phase === 'set' || !saved || L.edit2) {
+    if (saved && !L.edit2) return `<div class="card"><h2 style="text-align:center">✅ 選好了</h2><p class="sub" style="text-align:center">等老師叫大家輪流說</p>
+      ${favCard(me)}<div class="row panel" style="justify-content:center"><button class="btn ghost" data-act="edit2">✏️ 修改</button></div></div>`;
+    const k = L.pick2 || G.my[me] || null;
+    return `<div class="stagebig">⭐ 你最喜歡哪一科？</div>
+      <p class="sub" style="text-align:center;margin:0 0 10px">PE 大家都愛，這次<b>選你第二喜歡的</b>！<b>不要給別人看</b>喔</p>
+      ${subjBtns(k)}
+      ${k ? `<div class="say alt" style="margin-top:14px"><div class="w">大聲唸一次再按儲存</div><div class="line en">${esc(favLine('my', k))}</div></div>` : ''}
+      <div class="go"><div class="t">${k ? `${SB[k].pic} ${esc(SB[k].w)}` : '點一科'}</div><button class="btn big" data-act="save2" ${k ? '' : 'disabled'}>儲存 ✔</button></div>`;
+  }
+  /* share */
+  const cur = s2.ring[s2.idx];
+  if (cur === me) return `<div class="card"><h2 style="text-align:center">🎤 站起來！</h2>
+    <div class="say"><div class="w">${esc(TEACHER_NAME)} 老師問你</div><div class="line en">What's your favorite subject?</div></div>
+    ${favCard(me, '大聲回答')}</div>`;
+  return `<div class="who"><b>${esc(nameOf(cur))}</b> 在說</div>${s2.revealed
+    ? `<div class="favcard"><div class="big">${SB[G.my[cur]].pic}</div><div class="line">${esc(favLine(hisHer(cur), G.my[cur]))}</div></div><p class="sub" style="text-align:center">記起來！等一下會考</p>`
+    : waitHTML('👂', `聽 ${esc(nameOf(cur))} 說`, '記住他最喜歡哪一科')}`;
+}
+
+/* 第 3 關 */
+function s3HTML() {
+  const q = G.q3; if (!q) return waitHTML('🔄', '等老師出題', '');
+  const mine = G.q3ans[L.seat], sent = mine && mine.id === q.id;
+  const scene = q3Scene(q);
+  if (q.revealed) {
+    const ok = sent && mine.pro === q.pro && (mine.subj || null) === (q.subj || null);
+    return `<div class="card" style="text-align:center"><div class="notice" style="padding:6px"><div class="ic">${ok ? '✅' : sent ? '❌' : '⌛'}</div>
+      <h2>${ok ? '答對了！' : sent ? '差一點！' : '沒有送出'}</h2></div>${scene}
+      <div class="bigline">${esc(q3Full(q))}</div>
+      ${sent && !ok ? `<p class="sub">你選的：<span class="en">${esc(mine.pro)}${mine.subj ? '・' + esc(SB[mine.subj].w) : ''}</span></p>` : ''}
+      <p class="sub">等老師出下一題</p></div>`;
+  }
+  if (sent) return `${scene}${waitHTML('📨', '送出了！', '等老師公布答案')}<div class="qline">${q3Line(q, mine.pro, mine.subj)}</div>`;
+  const a = L.a3, needS = !isQ(q), done = a.pro && (!needS || a.subj);
+  return `${scene}<div class="qline">${q3Line(q, a.pro, a.subj)}</div>
+    ${G.s3hint ? favChips() : ''}
+    <div class="lab">空格填哪個字？</div><div class="pros">${PROS.map(p => `<button class="${a.pro === p ? 'on' : ''}" data-pro="${p}">${isQ(q) ? p : cap(p)}</button>`).join('')}</div>
+    ${needS ? `<div class="lab">哪一科？</div><div class="subjs">${FAV.map(s => `<button class="${a.subj === s.k ? 'on' : ''}" data-subj="${s.k}"><span class="e">${s.pic}</span>${esc(s.w)}</button>`).join('')}</div>` : ''}
+    <div class="go"><div class="t">${done ? '好了嗎？' : needS ? '字和科目都要選' : '選一個字'}</div><button class="btn big" data-act="send3" ${done ? '' : 'disabled'}>送出 ✔</button></div>`;
+}
+function q3Scene(q) {
+  let s = '';
+  if (q.type === 'self') s = `${ppl(q.x, 'spk', '💬 說話')}`;
+  if (q.type === 'about') s = `${ppl(q.x, 'spk', '💬 說話')}<span class="arrow">👉</span>${ppl(q.y, 'tgt', '說他')}`;
+  if (q.type === 'askyou') s = `${ppl(q.x, 'spk', '💬 問')}<span class="arrow">➜</span>${ppl(q.y, 'tgt', '被問')}`;
+  if (q.type === 'askabout') s = `${ppl(q.x, 'spk', '💬 問')}<span class="arrow">➜</span>${ppl(q.z, '', '被問')}<span class="arrow">👉</span>${ppl(q.y, 'tgt', '問他')}`;
+  return `<div class="tag">${q3Tag(q)}</div><div class="scene">${s}</div>`;
+}
+
+/* 第 4 關 */
+function s4HTML() {
+  const s4 = G.s4, p = pr4(); if (!p) return waitHTML('🎤', '等老師開始訪問接力', '');
+  if (!s4.ring.includes(L.seat)) return waitHTML('🙋', '你這輪沒有排進去', '請跟老師說');
+  const ls = lines4(p), cur = ls[s4.step], me = L.seat;
+  const scene = `<div class="scene">${ppl(cur.sp, 'spk', '💬')}<span class="arrow">➜</span>${ppl(cur.to)}${cur.pt ? `<span class="arrow">👉</span>${ppl(cur.pt, 'tgt')}` : ''}</div>`;
+  if (cur.sp === me) return `<div class="mission">🎤 輪到你說！${esc(cur.how)}<br><span class="sub">句子要說完整</span></div>${scene}
+    <div class="say alt"><div class="line en">${esc(cur.blank)}</div></div>${s4.step === 1 ? favCard(me) : ''}`;
+  const soon = me === p.C && s4.step < 2 ? '<div class="mission">👀 仔細聽！等一下會問你</div>' : '';
+  return `${soon}${scene}${waitHTML('👂', `聽 ${esc(nameOf(cur.sp))} 說`, '')}`;
+}
+
+/* ── 大螢幕 ── */
+function soundBtn() { return L.sound ? '' : `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="sound">🔊 開啟大螢幕聲音</button></div>`; }
+function scoreBoard(f, unit) {
+  const ps = present(); let total = 0;
+  const cells = ps.map(x => { const v = (G.stats[x] || {})[f] || 0; total += v; return `<div>${esc(nameOf(x))}<b>${v}</b></div>`; }).join('');
+  return `<div class="stats"><div class="stat">全班一共<b>${total}</b>${unit}</div></div><div class="board-score">${cells}</div>`;
+}
+function boardHTML() {
+  if (!G.stage) return waitHTML('🎨🔢🔬🎵', 'My Favorite Subject', '') + soundBtn();
+  const S = STAGES[G.stage], head = `<h2 style="text-align:center;font-size:40px">${S.ic} ${S.zh} <span class="en" style="color:var(--ink-soft)">${S.en}</span></h2>`;
+  const timer = G.endAt ? `<div class="bigtime" data-timer></div>` : '';
+  if (G.stage === 1) return head + timer + scoreBoard('s1', '題');
+  if (G.stage === 2) {
+    const s2 = G.s2;
+    if (s2.phase === 'set') return `${head}<div class="notice"><div class="ic">⭐</div><h2>選你最喜歡的科目</h2><p>PE 大家都愛，這次選第二喜歡的！</p></div>
+      <div class="chips">${present().map(x => `<span class="chip ${G.my[x] ? 'ok' : ''}">${G.my[x] ? '✅' : '…'} ${esc(nameOf(x))}</span>`).join('')}</div>`;
+    const cur = s2.ring[s2.idx];
+    return `${head}<div class="scene">${ppl('T', 'spk', '💬 問')}<span class="arrow">➜</span>${ppl(cur, 'tgt', '回答')}</div>
+      <div class="lines"><div class="say"><div class="line en">What's your favorite subject?</div></div>
+      <div class="say alt"><div class="line en">${s2.revealed ? `${SB[G.my[cur]].pic} ${esc(favLine('my', G.my[cur]))}` : `My favorite subject is ${BL}.`}</div></div></div>
+      <div class="chips">${s2.ring.map((x, i) => `<span class="chip ${i === s2.idx ? 'on' : ''}">${esc(nameOf(x))}</span>`).join('')}</div>`;
+  }
+  if (G.stage === 3) {
+    const q = G.q3; if (!q) return head + soundBtn() + waitHTML('🔄', '等老師出題', '');
+    const ps = present(), sentN = ps.filter(x => G.q3ans[x] && G.q3ans[x].id === q.id).length;
+    if (!q.revealed) return `${head}${soundBtn()}<p class="who">第 ${G.q3n} 題</p>${q3Scene(q)}<div class="bigline">${q3Line(q, null, null)}</div>
+      ${G.s3hint ? favChips() : ''}<p class="who">已送出 ${sentN} / ${ps.length}</p>`;
+    const right = ps.filter(x => { const a = G.q3ans[x]; return a && a.id === q.id && a.pro === q.pro && (a.subj || null) === (q.subj || null); });
+    return `${head}${q3Scene(q)}<div class="bigline">${q.subj ? SB[q.subj].pic + ' ' : ''}${esc(q3Full(q))}</div>
+      <div class="chips">${ps.map(x => `<span class="chip ${right.includes(x) ? 'ok' : ''}">${right.includes(x) ? '✅' : '·'} ${esc(nameOf(x))}</span>`).join('')}</div>`;
+  }
+  const s4 = G.s4, p = pr4();
+  if (!p) return head + waitHTML('🎤', 'Ask & Tell', '等老師開始');
+  const ls = lines4(p);
+  return `${head}<div class="lines">${ls.slice(0, s4.step + 1).map((l, i) => {
+      const now = i === s4.step;
+      /* 第 2 句說過之後，大螢幕把科目遮起來，第 4 句的人要靠耳朵記 */
+      const txt = now ? l.blank : i === 1 ? l.full.replace(/is .+\.$/, `is ${BL}.`) : l.full;
+      return `<div class="say ${now ? 'now' : 'done'}"><div class="w">${avatar(l.sp)} ${esc(nameOf(l.sp))}（${esc(l.how)}）</div><div class="line en">${esc(txt)}</div></div>`;
+    }).join('')}</div>
+    <div class="chips">${s4.ring.map(x => `<span class="chip ${x === ls[s4.step].sp ? 'on' : ''}">${esc(nameOf(x))}</span>`).join('')}</div>`;
+}
+
+/* ── 老師 ── */
+function armBtn(id, label, cls = 'ghost') { const on = L.armed === id; return `<button class="btn small ${cls} ${on ? 'arm' : ''}" data-arm="${id}">${on ? '再按一次確認' : label}</button>`; }
+function statTable() {
+  const rows = present().map(x => { const s = Object.assign(st0(), G.stats[x] || {}), k = G.my[x];
+    return `<tr><td>${esc(nameOf(x))}</td><td>${k ? SB[k].pic + ' ' + esc(SB[k].w) : '—'}</td><td>${s.s1} / ${s.s1n}</td><td>${s.s2}</td><td>${s.s3} / ${s.s3n}</td><td>${s.s4}</td></tr>`; }).join('');
+  return `<div class="card panel"><table><thead><tr><th>名字</th><th>最喜歡</th><th>①熱身<br>對/題</th><th>②發表</th><th>③換誰說<br>對/題</th><th>④接力<br>說對</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function teacherHTML() {
+  const noG = ROSTER.filter(r => !r.g);
+  const warnG = noG.length ? `<div class="key">⚠️ config.js 裡 ${noG.map(r => esc(r.name)).join('、')} 沒有設定性別（g），他們不會被當成 his / her 的題目。</div>` : '';
+  const att = `<div class="panel"><span class="sub">今天出席（點名字切換缺席）</span><div class="att">${ROSTER.map(r => `<button class="${G.absent.includes(r.seat) ? 'off' : ''}" data-abs="${r.seat}">${r.seat} ${esc(r.name)}</button>`).join('')}</div></div>`;
+  const tabs = `<div class="stagebtns">${STAGES.map((S, n) => S ? `<button class="${G.stage === n ? 'on' : ''}" data-stage="${n}">${S.ic} ${n}. ${S.zh}<small>${S.sub}</small></button>` : '').join('')}
+    <button class="${!G.stage ? 'on' : ''}" data-stage="0">⏸ 暫停（等待畫面）<small>平板回到「等老師開始」</small></button></div>`;
+  const dur = G.stage ? `<div class="row panel"><span class="sub">這一關的時間</span><span class="seg">${DURATIONS.map(([d, t]) => `<button class="${(G.durs[G.stage] || 0) === d ? 'on' : ''}" data-dur="${d}">${t}</button>`).join('')}</span>
+    <span class="sub">${G.endAt ? '（按了會重新倒數）' : ''}</span></div>` : '';
+  let ctl = '';
+  if (G.stage === 2) {
+    const s2 = G.s2, ps = present(), setN = withFav();
+    const phases = `<div class="row"><span class="seg"><button class="${s2.phase === 'set' ? 'on' : ''}" data-phase2="set">① 選科目</button>
+      <button class="${s2.phase === 'share' ? 'on' : ''}" data-phase2="share">② 輪流發表${s2.phase === 'share' ? '（重排）' : ''}</button></span></div>`;
+    let sub = `<div class="chips" style="justify-content:flex-start">${ps.map(x => `<span class="chip ${G.my[x] ? 'ok' : ''}">${G.my[x] ? SB[G.my[x]].pic : '…'} ${esc(nameOf(x))}</span>`).join('')}</div>
+      <p class="sub">選好 ${setN.length} / ${ps.length} 人。大家的最愛會一直保留，下次上課可以直接玩第 3、4 關。</p>`;
+    if (s2.phase === 'share' && s2.ring) {
+      const cur = s2.ring[s2.idx];
+      sub = `<div class="key">你問 <b>${esc(nameOf(cur))}</b>：<span class="en">What's your favorite subject?</span><br>
+        答案：<span class="en">${esc(favLine('my', G.my[cur]))}</span></div>
+        <div class="row panel">${s2.revealed ? '' : `<button class="btn ok big" data-act="ok2">✅ 說對了（公布）</button>`}
+        <button class="btn ${s2.revealed ? 'big' : 'ghost'}" data-act="next2">下一位 ▶（${s2.idx + 1}/${s2.ring.length}）</button></div>`;
+    }
+    ctl = `<div class="card panel">${phases}${sub}</div>`;
+  }
+  if (G.stage === 3) {
+    const q = G.q3;
+    if (!q) ctl = `<div class="card panel"><p>還沒有人選好最喜歡的科目，先玩第 2 關。</p><button class="btn" data-act="next3">再試一次出題</button></div>`;
+    else {
+      const ps = present(), sentN = ps.filter(x => G.q3ans[x] && G.q3ans[x].id === q.id);
+      ctl = `<div class="card panel"><h3>第 ${G.q3n} 題・${q3Tag(q)}</h3>
+        <div class="key">答案：<span class="en">${esc(q3Full(q))}</span></div>
+        <div class="row panel"><button class="btn" data-act="speak">🔊 這台唸</button><button class="btn ghost" data-act="say3">📺 大螢幕唸</button>
+          ${q.revealed ? `<button class="btn ok big" data-act="next3">下一題 ▶</button>` : `<button class="btn ok big" data-act="reveal3">公布答案（${sentN.length}/${ps.length} 送出）</button>`}</div>
+        <div class="row panel"><button class="btn small ${G.s3hint ? '' : 'ghost'}" data-act="hint3">💡 提示：${G.s3hint ? '大家的最愛顯示中' : '不顯示大家的最愛'}</button>
+          ${q.revealed ? '' : `<button class="btn small ghost" data-act="next3">換一題</button>`}</div>
+        <div class="chips" style="justify-content:flex-start">${ps.map(x => `<span class="chip ${sentN.includes(x) ? 'ok' : ''}">${esc(nameOf(x))}</span>`).join('')}</div>
+        <p class="sub">公布後會在大螢幕唸出整句（大螢幕要先按「開啟聲音」），可以請一位同學跟著唸。</p></div>`;
+    }
+  }
+  if (G.stage === 4) {
+    const s4 = G.s4, p = pr4();
+    if (!p) ctl = `<div class="card panel"><p class="sub">至少要 2 個人選好最喜歡的科目。</p><button class="btn big" data-act="start4">🎤 開始訪問接力</button></div>`;
+    else {
+      const ls = lines4(p), cur = ls[s4.step];
+      ctl = `<div class="card panel"><h3>第 ${s4.n} 組・第 ${s4.step + 1} / 4 句</h3>
+        <div class="key"><b>${esc(nameOf(cur.sp))}</b>（${esc(cur.how)}）<br><span class="en">${esc(cur.full)}</span></div>
+        <div class="row panel"><button class="btn ok big" data-ok4="${s4.n}:${s4.step}">✅ 說對了</button><button class="btn warn" data-act="again4">🔁 再說一次</button></div>
+        <div class="row panel"><button class="btn small ghost" data-act="skip4">⏭ 跳過這組</button><button class="btn small ghost" data-act="start4">🔀 重排順序</button></div>
+        ${p.Q === 'T' ? '<p class="sub">只有 2 個人，第 3 句由你來問。</p>' : ''}</div>`;
+    }
+  }
+  const logs = L.logs ? `<div class="card panel"><h3>已存的紀錄</h3>${L.logs.length ? `<table><thead><tr><th>日期</th><th>出席</th><th>①</th><th>②</th><th>③</th><th>④</th></tr></thead><tbody>${
+    L.logs.map(l => { const t = (f) => (l.students || []).reduce((a, x) => a + (x[f] || 0), 0);
+      return `<tr><td>${esc(l.date || '')}</td><td>${(l.students || []).length}</td><td>${t('s1')}</td><td>${t('s2')}</td><td>${t('s3')}</td><td>${t('s4')}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sub">還沒有紀錄</p>'}</div>` : '';
+  return `<div class="card"><h2>My Favorite Subject・${GRADE} 年級</h2><p class="sub">點關卡，所有平板就會一起切過去。第 1 關各自作答；第 2 關先選再輪流說；第 3 關系統用大家的答案出題；第 4 關口說接力由你判定。</p>
+    ${warnG}${att}${tabs}${dur}</div>${ctl}${statTable()}
+    <div class="row panel">${armBtn('save', '💾 結束本堂（存檔）', 'ok')}${armBtn('reset', '🗑 重設分數（不存檔）')}${armBtn('wipe', '🧹 清掉大家的最愛')}</div>${logs}`;
+}
+
+/* ── 什麼時候重畫：學生只在跟自己有關的東西變了才重畫（打字不會被打斷） ── */
+function studentKey() {
+  const s2 = G.s2, s4 = G.s4, q = G.q3;
+  return JSON.stringify([G.stage, G.endAt, G.absent.includes(L.seat),
+    G.stage === 2 ? [s2.phase, s2.ring, s2.idx, s2.revealed, G.my[L.seat]] : 0,
+    G.stage === 3 ? [q && q.id, q && q.revealed, G.q3ans[L.seat] && G.q3ans[L.seat].id, G.s3hint] : 0,
+    G.stage === 4 ? [s4.ring, s4.turn, s4.step, s4.n] : 0]);
+}
+function render(force) {
+  if (!L.role || !ready) return;
+  renderBar(); toasts();
+  if (L.role === 'student') {
+    const k = studentKey();
+    if (!force && k === L.key) return;
+    if (k !== L.key) {
+      const old = L.key ? JSON.parse(L.key) : [];
+      if (old[0] !== G.stage) { L.q1 = null; L.q1fb = null; L.q1lock = false; L.edit2 = false; L.pick2 = null; }
+      L.a3 = old[4] && old[4][0] === (G.q3 && G.q3.id) ? L.a3 : {};
+      L.key = k;
+    }
+  }
+  if (L.role === 'board') boardSpeak();
+  const y = window.scrollY;
+  $('stage').innerHTML = L.role === 'teacher' ? teacherHTML() : L.role === 'board' ? boardHTML() : studentHTML();
+  window.scrollTo(0, y);
+  const sp = $('sp');
+  if (sp) { sp.oninput = () => paintBoxes(sp.value); sp.onkeydown = (e) => { if (e.key === 'Enter') answer1(sp.value); }; if (!L.q1fb) sp.focus({ preventScroll: true }); }
+  tick();
+}
+function paintBoxes(v) { const bx = $('bx'); if (!bx) return; [...bx.querySelectorAll('.hole')].forEach((c, i) => c.textContent = v[i] || ''); }
+/* 大螢幕：公布答案時唸整句；老師按「大螢幕唸」也會唸 */
+function boardSpeak() {
+  const q = G.q3; if (G.stage !== 3 || !q || !L.sound) return;
+  const k = `${q.id}:${q.revealed ? 1 : 0}:${q.say || 0}`;
+  if (k !== L.spoken) { const first = L.spoken === null; L.spoken = k; if (!first && (q.revealed || q.say)) setTimeout(() => speak(q3Full(q)), 300); }
+}
+
+let toastT = null;
+function toast(m) { const t = $('toast'); t.className = 'toast ' + m.kind; t.textContent = m.text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2400); }
+function toasts() {
+  if (L.role === 'teacher') return;
+  const m = G.last; if (!m || m.id === L.shown) return;
+  const first = L.shown === null; L.shown = m.id;
+  if (!first && Date.now() - m.at < 4000) toast(m);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ⑥  按鈕
+   ══════════════════════════════════════════════════════════════════ */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.role) { if (d.role === 'teacher') { $('m-pass').hidden = false; $('m-pass-in').value = ''; $('m-pass-in').focus(); } else setRole(d.role); return; }
+  if (b.id === 'b-switch') { store.del('sj-seat'); store.del('sj-role'); L.role = null; L.seat = null; L.key = null; show('start'); return; }
+  if (!ready) return;
+  if (d.seat) { setSeat(+d.seat); return; }
+  if (d.arm) {
+    if (L.armed !== d.arm) { L.armed = d.arm; render(); setTimeout(() => { if (L.armed === d.arm) { L.armed = null; render(); } }, 3000); return; }
+    L.armed = null;
+    if (d.arm === 'reset') await A.reset(true);
+    if (d.arm === 'wipe') await act(s => { s.my = {}; s.s2 = blankS2(); s.q3 = null; s.q3ans = {}; s.s4 = blankS4(); });
+    if (d.arm === 'save') await saveClass();
+    return;
+  }
+  if (d.q1) { answer1(JSON.parse(d.q1)); return; }
+  if (d.pe) { toast({ kind: 'warn', text: '🏀 PE 大家都愛！選第二喜歡的' }); return; }
+  if (d.pick2) { L.pick2 = d.pick2; render(true); return; }
+  if (d.pro) { L.a3.pro = d.pro; render(true); return; }
+  if (d.subj) { L.a3.subj = d.subj; render(true); return; }
+  if (d.abs) { A.absent(+d.abs); return; }
+  if (d.stage != null) { A.stage(+d.stage); return; }
+  if (d.dur != null) { A.dur(+d.dur); return; }
+  if (d.phase2) {
+    if (d.phase2 === 'share' && !withFav().length) { toast({ kind: 'warn', text: '還沒有人選好' }); return; }
+    A.phase2(d.phase2); return;
+  }
+  if (d.ok4) { const [n, st] = d.ok4.split(':').map(Number); b.disabled = true; A.ok4(n, st); return; }
+  switch (d.act) {
+    case 'spell': answer1(($('sp') || {}).value || ''); break;
+    case 'edit2': L.edit2 = true; L.pick2 = null; render(true); break;
+    case 'save2': {
+      const k = L.pick2 || G.my[L.seat]; if (!k || k === 'pe') break;
+      b.disabled = true;
+      if (await patch({ [`my.${L.seat}`]: k })) { L.edit2 = false; L.pick2 = null; toast({ kind: 'ok', text: '✅ 存好了' }); render(true); }
+      break;
+    }
+    case 'next2': A.next2(); break;
+    case 'ok2': A.ok2(); break;
+    case 'send3': {
+      const a = L.a3; b.disabled = true;
+      await patch({ [`q3ans.${L.seat}`]: { id: G.q3.id, pro: a.pro, subj: isQ(G.q3) ? null : a.subj } }); break;
+    }
+    case 'next3':
+      if (withFav().length < 1) { toast({ kind: 'warn', text: '要先有人在第 2 關選好科目' }); break; }
+      A.next3(); break;
+    case 'reveal3': A.reveal3(); break;
+    case 'hint3': A.hint3(); break;
+    case 'say3': A.say3(); break;
+    case 'speak': if (G.q3) speak(q3Full(G.q3)); break;
+    case 'sound': L.sound = true; speak('Ready!'); L.spoken = G.q3 ? `${G.q3.id}:${G.q3.revealed ? 1 : 0}:${G.q3.say || 0}` : ''; render(); break;
+    case 'start4':
+      if (withFav().length < 2) { toast({ kind: 'warn', text: '至少要 2 個人選好科目' }); break; }
+      A.start4(); break;
+    case 'again4': A.again4(); break;
+    case 'skip4': A.skip4(); break;
+  }
+});
+function tryPass() {
+  if ($('m-pass-in').value.trim() === TEACHER_PASSWORD) { $('m-pass').hidden = true; setRole('teacher'); }
+  else { $('m-pass-in').value = ''; $('m-pass-in').placeholder = '密碼不對，再試一次'; }
+}
+$('m-pass-ok').onclick = tryPass;
+$('m-pass-in').onkeydown = (e) => { if (e.key === 'Enter') tryPass(); };
+$('m-pass-x').onclick = () => { $('m-pass').hidden = true; };
+
+async function saveClass() {
+  const s = G, d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const rec = {
+    date, grade: GRADE, absent: s.absent.map(nameOf), q3n: s.q3n || 0,
+    students: present(s).map(x => ({ name: nameOf(x), fav: s.my[x] || '', ...Object.assign(st0(), s.stats[x] || {}) })),
+    savedAt: serverTimestamp()
+  };
+  try { await addDoc(logCol, rec); await A.reset(true); toast({ kind: 'ok', text: '💾 已存檔' }); loadLogs(); }
+  catch (e) { console.error(e); toast({ kind: 'bad', text: '存檔失敗，請檢查網路再按一次' }); }
+}
+async function loadLogs() {
+  try {
+    const snap = await getDocs(logCol);
+    L.logs = snap.docs.map(x => x.data()).sort((a, b) => (b.savedAt?.seconds || 0) - (a.savedAt?.seconds || 0)).slice(0, 8);
+    render();
+  } catch (e) { console.error(e); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ⑦  啟動
+   ══════════════════════════════════════════════════════════════════ */
+setInterval(() => { if (L.role && ready) tick(); }, 250);
+onAuthStateChanged(auth, (user) => {
+  if (!user) return;
+  onSnapshot(gameRef, (snap) => {
+    G = fill(Object.assign(blank(), snap.exists() ? snap.data() : {}));
+    $('conn').hidden = true;
+    if (!ready) {
+      ready = true; renderNames();
+      const seat = store.get('sj-seat'), r = store.get('sj-role');
+      if (seat && ROSTER.some(x => x.seat === seat)) setSeat(seat);
+      else if (r === 'board') setRole(r);
+      else show('start');
+    }
+    render();
+  }, (err) => { $('conn').hidden = false; $('conn').textContent = '連線失敗，請重新整理（' + err.code + '）'; });
+});
+signInAnonymously(auth).catch(err => { $('conn').textContent = '連線失敗，請檢查網路後重新整理（' + err.code + '）'; });
+</script>
+</body>
+</html>
