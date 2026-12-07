@@ -310,6 +310,7 @@ function speak(text) {
 }
 
 /* ── 第 1 關題目：A 看圖選字　B 看字選圖　C 拼字（PE 不考拼字） ── */
+const HOLES = {};   // 每個字上一次挖的位置
 function makeQ1(prevK) {
   let a; do { a = pick(SUBJ); } while (a.k === prevK);
   const r = Math.random();
@@ -317,10 +318,17 @@ function makeQ1(prevK) {
   if (type === 'C' && a.k === 'pe') type = 'A';
   const others = shuffle(SUBJ.filter(x => x.k !== a.k)).slice(0, 3).map(x => x.k);
   if (type !== 'C') return { type, k: a.k, opts: shuffle([a.k, ...others]) };
-  /* 挖掉幾個字母：不挖每個字的第一個字母、不挖空格 */
-  const w = a.w, ok = [...w].map((c, i) => i).filter(i => w[i] !== ' ' && i > 0 && w[i - 1] !== ' ');
-  const n = w.replace(/ /g, '').length, hide = n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
-  const holes = shuffle(ok).slice(0, hide).sort((x, y) => x - y);
+  /* 挖掉幾個字母：每個位置都可能被挖（空格除外），而且跟這個字上一次挖的位置不一樣 */
+  const w = a.w, ok = [...w].map((c, i) => i).filter(i => w[i] !== ' ');
+  const n = ok.length, hide = n <= 3 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
+  const prev = HOLES[a.k] || '';
+  let holes;
+  for (let t = 0; t < 30; t++) {
+    holes = shuffle(ok).slice(0, hide).sort((x, y) => x - y);
+    if (holes.join() !== prev && !holes.some(i => prev.split(',').includes(String(i)))) break;   // 盡量連一個位置都不重複
+    if (t > 20 && holes.join() !== prev) break;                                               // 短的字做不到就至少不要整組一樣
+  }
+  HOLES[a.k] = holes.join();
   return { type: 'C', k: a.k, tries: 0, holes };
 }
 
@@ -523,13 +531,13 @@ function s1HTML() {
   const q = L.q1, a = SB[q.k], fb = L.q1fb;
   const cls = (v) => !fb ? '' : v === fb.right ? 'right' : v === fb.pick ? 'wrong' : '';
   let body = '';
-  if (q.type === 'A') body = `<div class="qask">這是哪一科？</div><div class="qpic">${a.pic}</div><div class="qzh">${a.zh}</div>
+  if (q.type === 'A') body = `<div class="qask">這是哪一科？</div><div class="qpic">${a.pic}</div>
     <div class="choices">${q.opts.map(k => `<button class="${cls(k)}" data-q1='"${k}"'>${esc(SB[k].w)}</button>`).join('')}</div>`;
   if (q.type === 'B') body = `<div class="qask">哪一張圖？</div><div class="qline">${esc(a.w)}</div>
-    <div class="choices">${q.opts.map(k => `<button class="pic ${cls(k)}" data-q1='"${k}"'>${SB[k].pic}<small>${SB[k].zh}</small></button>`).join('')}</div>`;
+    <div class="choices">${q.opts.map(k => `<button class="pic ${cls(k)}" data-q1='"${k}"'>${SB[k].pic}</button>`).join('')}</div>`;
   if (q.type === 'C') {
     const boxes = [...a.w].map((c, i) => c === ' ' ? '<span class="gap"></span>' : q.holes.includes(i) ? '<span class="hole"></span>' : `<span class="given">${c}</span>`).join('');
-    body = `<div class="qask">把空格的字母補起來（${q.holes.length} 個）</div><div class="qpic">${a.pic}</div><div class="qzh">${a.zh}</div>
+    body = `<div class="qask">把空格的字母補起來（${q.holes.length} 個）</div><div class="qpic">${a.pic}</div>
       <div class="qline"><span class="boxes" id="bx">${boxes}</span></div>
       <div class="spell"><input id="sp" maxlength="${q.holes.length}" placeholder="${q.holes.length} 個字母" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${fb ? 'disabled' : ''}>
       <button class="btn big" data-act="spell" ${fb ? 'disabled' : ''}>✔</button></div>`;
@@ -554,7 +562,7 @@ function answer1(v) {
 function subjBtns(cur) {
   return `<div class="subjs">${SUBJ.map(s => s.k === 'pe'
     ? `<button class="pe" data-pe="1"><span class="e">${s.pic}</span>PE<small>大家都愛，不能選！</small></button>`
-    : `<button class="${cur === s.k ? 'on' : ''}" data-pick2="${s.k}"><span class="e">${s.pic}</span>${esc(s.w)}<small>${s.zh}</small></button>`).join('')}</div>`;
+    : `<button class="${cur === s.k ? 'on' : ''}" data-pick2="${s.k}"><span class="e">${s.pic}</span>${esc(s.w)}</button>`).join('')}</div>`;
 }
 function s2HTML() {
   const s2 = G.s2, me = L.seat, saved = !!G.my[me];
