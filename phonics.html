@@ -168,6 +168,62 @@
   .snatch-card.right, .blank-opt-btn.right { background: #10b981; color: #fff; border-color: #047857; }
   .snatch-card.wrong, .blank-opt-btn.wrong { background: #ef4444; color: #fff; border-color: #b91c1c; opacity: 0.7; }
 
+  /* 發音大表 */
+  .tab-btn.chart-tab { background: #0ea5e9; color: #fff; border-color: #7dd3fc; }
+  .tab-btn.chart-tab.active { background: #fde047; color: #1e293b; border-color: #fef08a; }
+  .main-stage.chart-mode { grid-template-columns: 1fr; }
+  .main-stage.chart-mode .team-panel, .main-stage.chart-mode .status-banner { display: none; }
+  #view-chart.active { justify-content: flex-start; }
+  .chart-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .chart-title { font-size: 1.7rem; font-weight: 900; }
+  .chart-title span { font-size: 1rem; color: #64748b; }
+  .chart-jump { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .chart-jump button { border: 2px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; font-family: inherit; }
+  .chart-jump button.now { border-color: #f59e0b; background: #fef3c7; }
+  .chart-tools { display: flex; gap: 8px; }
+  .chart-hint { margin: 6px 0 10px; color: #64748b; font-weight: 700; font-size: 0.95rem; }
+  .chart-body { display: flex; flex-direction: column; gap: 16px; }
+  .csec { border-radius: 22px; padding: 14px 16px 16px; border: 3px solid var(--c, #cbd5e1); background: var(--bg, #fff); scroll-margin-top: 10px; }
+  .csec.future { opacity: 0.55; filter: grayscale(0.5); }
+  .csec.now { box-shadow: 0 0 0 5px #fde047, 0 10px 24px rgba(0,0,0,0.1); }
+  .csec-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .csec-h h3 { margin: 0; font-size: 1.5rem; color: var(--c); }
+  .csec-h .en { font-weight: 800; color: #64748b; font-size: 1rem; }
+  .badge { font-size: 0.85rem; font-weight: 900; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .badge.now { background: #f59e0b; color: #fff; }
+  .badge.future { background: #94a3b8; color: #fff; }
+  .csec-h .zoom { margin-left: auto; border: none; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 1.1rem; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  .csec-tip { margin: 2px 0 10px; color: #334155; font-weight: 700; }
+  .csec-tip b { color: var(--c); }
+  .ctiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .ctiles.compact { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .ctile { background: #fff; border-radius: 16px; padding: 10px 12px; border: 2px solid #e2e8f0; text-align: center; }
+  .ctile .pat { font-size: 2.3rem; font-weight: 900; color: var(--c); cursor: pointer; line-height: 1.15; border: none; background: none; font-family: inherit; }
+  .ctile .pat:hover { transform: scale(1.06); }
+  .ctile .key { font-size: 1.25rem; font-weight: 900; cursor: pointer; }
+  .ctile .snd { font-size: 0.88rem; color: #64748b; font-weight: 800; }
+  .ctile .ex { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  .ctile .ex span, .ctile .key span { cursor: pointer; }
+  .ctile .ex span { background: #f1f5f9; border-radius: 8px; padding: 1px 8px; font-weight: 800; font-size: 1.05rem; }
+  .ctile .ex span:hover, .ctile .key span:hover { background: #fde68a; }
+  .ctile .note { font-size: 0.82rem; color: #b45309; font-weight: 800; margin-top: 4px; }
+  .ctile u { text-decoration: none; color: var(--c); }
+  /* 同一個音一排（長母音、r 控制、雙母音） */
+  .crow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: stretch; margin-top: 10px; }
+  .crow-label { background: var(--c); color: #fff; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-weight: 900; font-size: 1.35rem; padding: 6px; text-align: center; }
+  .crow-label small { font-size: 0.85rem; font-weight: 700; opacity: 0.92; }
+  .crow .ctiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  /* 放大模式 */
+  .chart-body.zoomed .csec { padding: 18px 22px; }
+  .chart-body.zoomed .ctile .pat { font-size: 3.6rem; }
+  .chart-body.zoomed .ctile .key { font-size: 1.8rem; }
+  .chart-body.zoomed .ctile .ex span { font-size: 1.5rem; padding: 2px 12px; }
+  .chart-body.zoomed .ctile .snd, .chart-body.zoomed .ctile .note { font-size: 1.1rem; }
+  .chart-body.zoomed .crow { grid-template-columns: 190px 1fr; }
+  .chart-body.zoomed .crow-label { font-size: 1.8rem; }
+  .chart-body.zoomed .csec-tip { font-size: 1.25rem; }
+  @media (max-width: 760px) { .crow { grid-template-columns: 1fr; } }
+
   /* 遊戲 6：誰不一樣 */
   .odd-stage { text-align: center; max-width: 900px; margin: 0 auto; width: 100%; }
   .odd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 10px; }
@@ -295,6 +351,7 @@
   </div>
 
   <div class="nav-tabs" id="navTabs">
+    <button class="tab-btn chart-tab" data-game="chart">📖 發音大表</button>
     <button class="tab-btn active" data-game="grid">🏁 1. 占地</button>
     <button class="tab-btn" data-game="listen">🎧 2. 聽音快手</button>
     <button class="tab-btn" data-game="fill">🧩 3. 聽音填空</button>
@@ -335,6 +392,20 @@
     <div class="status-banner">
       <span id="turnBannerText">📣 準備中...</span>
       <span id="deckInfoText" style="font-size:0.92rem; color:#fde047;"></span>
+    </div>
+
+    <!-- 發音大表（遊戲前複習用） -->
+    <div class="game-view" id="view-chart">
+      <div class="chart-head">
+        <div class="chart-title">📖 發音大表 <span id="chartGradeText"></span></div>
+        <div class="chart-jump" id="chartJump"></div>
+        <div class="chart-tools">
+          <button class="pill-toggle" id="chartShowAll">👀 顯示還沒學的</button>
+          <button class="pill-toggle" id="chartExit" hidden>⬅️ 回到全部</button>
+        </div>
+      </div>
+      <p class="chart-hint">點<b>拼法</b>或<b>單字</b>就會唸出來 ｜ 點分類標題右邊的 🔍 可以放大成單一分類，帶全班跟讀</p>
+      <div class="chart-body" id="chartBody"></div>
     </div>
 
     <!-- 遊戲 1：占地 -->
@@ -900,6 +971,7 @@ function shuffleCurrentGame() {
   if (currentGame === 'memory') initMemoryGame();
   if (currentGame === 'bomb') resetBombWaiting();
   if (currentGame === 'odd') nextOddRound();
+  if (currentGame === 'chart') { chartZoom = null; renderChart(); }
 }
 
 /* =========================================================
@@ -944,6 +1016,7 @@ function switchGame(gameId) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.game === gameId));
   document.querySelectorAll('.game-view').forEach(v => v.classList.remove('active'));
   $('view-' + gameId).classList.add('active');
+  setChartLayout(gameId === 'chart');
   shuffleCurrentGame();
 }
 
@@ -1523,6 +1596,158 @@ function setOddMode(mode) {
   $('oddModeListen').classList.toggle('on', mode === 'listen');
   nextOddRound();
 }
+
+/* =========================================================
+   12c. 發音大表
+        依一般 phonics 教學順序分類：字母音 → 短母音 → Magic e → 子音組合 → 子音混合
+        → 母音組合（長母音的其他拼法）→ R 控制母音 → 雙母音
+        g = 學過的年級學期（3.1 = 三上），對照學生的課本：3～5 年級康軒、6 年級翰林
+   ========================================================= */
+const CHART = [
+  { id: 'letters', ic: '🔤', zh: '字母的音', en: 'Letter Sounds', g: 3.1, c: '#0ea5e9', bg: '#f0f9ff', compact: true,
+    tip: '每個字母都有自己的<b>音</b>（不是字母的名字）。母音 a e i o u 先唸<b>短音</b>。',
+    tiles: [['a','🍎','apple'],['b','🐻','bear'],['c','🐱','cat'],['d','🐶','dog'],['e','🥚','egg'],['f','🐟','fish'],['g','🐐','goat'],
+      ['h','🎩','hat'],['i','🐛','insect'],['j','🍯','jam'],['k','🪁','kite'],['l','🦁','lion'],['m','🌙','moon'],['n','👃','nose'],
+      ['o','🐙','octopus'],['p','🐷','pig'],['q','👸','queen'],['r','🐰','rabbit'],['s','☀️','sun'],['t','🐯','tiger'],['u','☂️','umbrella'],
+      ['v','🚐','van'],['w','💧','water'],['x','📦','box'],['y','🪀','yo-yo'],['z','🦓','zebra']]
+      .map(([p, e, k]) => ({ p, key: k, e })) },
+  { id: 'short', ic: '🐱', zh: '短母音・字族', en: 'Short Vowels / Word Families', g: 3.2, c: '#16a34a', bg: '#f0fdf4',
+    tip: '子音＋<b>短母音</b>＋子音（CVC），換掉第一個字母就變成一家人。',
+    tiles: [
+      { p: '-ad -at', snd: 'short a（像 apple）', e: '🐱', key: 'cat', ex: 'dad sad mad hat bat mat' },
+      { p: '-en -et', snd: 'short e（像 egg）', e: '🐔', key: 'hen', ex: 'pen ten men net pet wet' },
+      { p: '-ig -it', snd: 'short i（像 insect）', e: '🐷', key: 'pig', ex: 'big dig wig sit hit kit' },
+      { p: '-ot -ox', snd: 'short o（像 octopus）', e: '🦊', key: 'fox', ex: 'hot pot dot not box ox' },
+      { p: '-ug -un', snd: 'short u（像 umbrella）', e: '🐞', key: 'bug', ex: 'hug mug rug sun run fun' }] },
+  { id: 'magic', ic: '🪄', zh: 'Magic e：短音變長音', en: 'Silent e (VCe)', g: 4.1, c: '#9333ea', bg: '#faf5ff',
+    tip: '字尾加上不發音的 <b>e</b>，前面的母音就唸<b>字母自己的名字</b>（長音）。',
+    tiles: [
+      { p: 'a → a_e', snd: 'short a → Long A', e: '🧢', key: 'cap → cape', ex: 'tap→tape mad→made can→cane' },
+      { p: 'e → e_e', snd: 'short e → Long E', e: '🧒', key: 'pet → Pete', ex: 'Eve these' },
+      { p: 'i → i_e', snd: 'short i → Long I', e: '🪁', key: 'kit → kite', ex: 'pin→pine bit→bite rid→ride' },
+      { p: 'o → o_e', snd: 'short o → Long O', e: '🙏', key: 'hop → hope', ex: 'not→note rob→robe cod→code' },
+      { p: 'u → u_e', snd: 'short u → Long U', e: '🧊', key: 'cub → cube', ex: 'cut→cute tub→tube us→use' }] },
+  { id: 'digraph', ic: '👯', zh: '子音組合：兩個字母一個音', en: 'Consonant Digraphs', g: 4.2, c: '#db2777', bg: '#fdf2f8',
+    tip: '兩個子音黏在一起，變成<b>一個新的音</b>，不是分開唸。',
+    tiles: [
+      { p: 'sh', snd: '噓～安靜', e: '🚢', key: 'ship', ex: 'fish shoe she' },
+      { p: 'ch', snd: '火車 choo-choo', e: '🪑', key: 'chair', ex: 'lunch chick much' },
+      { p: 'th', snd: '咬舌・不震動', e: '3️⃣', key: 'three', ex: 'thank bath math' },
+      { p: 'th', snd: '咬舌・喉嚨震動', e: '👉', key: 'this', ex: 'that mother brother' },
+      { p: 'wh', snd: '唸 w', e: '🐋', key: 'whale', ex: 'white what when' },
+      { p: 'ph', snd: '唸 f', e: '📱', key: 'phone', ex: 'photo dolphin' },
+      { p: 'ng', snd: '鼻音・在字尾', e: '👑', key: 'king', ex: 'sing long ring' },
+      { p: 'nk', snd: 'ng + k', e: '🩷', key: 'pink', ex: 'bank think drink' }] },
+  { id: 'blend', ic: '🔗', zh: '子音混合：兩個音都要唸', en: 'Consonant Blends', g: 5.2, c: '#ea580c', bg: '#fff7ed',
+    tip: '兩個子音<b>都聽得到</b>，只是唸得很快、黏在一起（跟上面的子音組合不一樣）。',
+    rows: [
+      { label: 'l 家族', small: 'l-blends', tiles: [
+        { p: 'bl', e: '🔵', key: 'blue', ex: 'black block' }, { p: 'pl', e: '✈️', key: 'plane', ex: 'play plum' },
+        { p: 'gl', e: '🧤', key: 'glove', ex: 'glue glass' }, { p: 'cl', e: '⏰', key: 'clock', ex: 'class cloud' }] },
+      { label: 'r 家族', small: 'r-blends', tiles: [
+        { p: 'br', e: '🍞', key: 'bread', ex: 'brown bridge' }, { p: 'pr', e: '🤴', key: 'prince', ex: 'present pretty' },
+        { p: 'gr', e: '🍇', key: 'grape', ex: 'green grass' }, { p: 'cr', e: '🦀', key: 'crab', ex: 'crown cry' },
+        { p: 'tr', e: '🌳', key: 'tree', ex: 'train truck' }, { p: 'dr', e: '🥁', key: 'drum', ex: 'dress dragon' }] },
+      { label: 's 家族', small: 's-blends', tiles: [
+        { p: 'sp', e: '🥄', key: 'spoon', ex: 'spider sport' }, { p: 'st', e: '⭐', key: 'star', ex: 'stop stone' },
+        { p: 'sk', e: '🛹', key: 'skate', ex: 'sky skirt' }, { p: 'sw', e: '🏊', key: 'swim', ex: 'swing sweater' }] }] },
+  { id: 'team', ic: '🚂', zh: '長母音的其他拼法：母音組合', en: 'Vowel Teams', g: 5.1, c: '#2563eb', bg: '#eff6ff',
+    tip: '<b>同一個長音有好幾種拼法</b>。先聽音，再看位置：在字的<b>中間</b>還是<b>最後</b>？',
+    rows: [
+      { label: 'Long A', small: '唸 A 的名字', tiles: [
+        { p: 'a_e', e: '🎂', key: 'cake', ex: 'snake game face', note: '中間隔一個子音' },
+        { p: 'ai', e: '🌧️', key: 'rain', ex: 'train mail snail', note: '通常在字的中間' },
+        { p: 'ay', e: '🎮', key: 'play', ex: 'day say gray', note: '通常在字的最後' }] },
+      { label: 'Long E', small: '唸 E 的名字', tiles: [
+        { p: 'e_e', e: '🧒', key: 'Pete', ex: 'these Chinese', note: '比較少見' },
+        { p: 'ee', e: '🌳', key: 'tree', ex: 'green see sheep', note: '中間、最後都有' },
+        { p: 'ea', e: '🍽️', key: 'eat', ex: 'tea clean beach', note: '前面、中間、最後都有' }] },
+      { label: 'Long I', small: '唸 I 的名字', tiles: [
+        { p: 'i_e', e: '🪁', key: 'kite', ex: 'nine bike five', note: '中間隔一個子音' },
+        { p: 'ie', e: '🥧', key: 'pie', ex: 'tie lie fries', note: '短短的字最後' },
+        { p: 'igh', e: '🌙', key: 'night', ex: 'light high right', note: 'gh 不發音' }] },
+      { label: 'Long O', small: '唸 O 的名字', tiles: [
+        { p: 'o_e', e: '🏠', key: 'home', ex: 'bone nose rope', note: '中間隔一個子音' },
+        { p: 'oa', e: '⛵', key: 'boat', ex: 'goat road soap', note: '通常在字的中間' },
+        { p: 'ow', e: '❄️', key: 'snow', ex: 'bowl yellow window', note: '通常在最後 ⚠️ 也可能唸 cow 的 ow' }] },
+      { label: 'Long U', small: '有兩種唸法', tiles: [
+        { p: 'u_e', snd: '唸 you（有 y 的音）', e: '🧊', key: 'cube', ex: 'cute huge use' },
+        { p: 'u_e', snd: '唸 oo（沒有 y 的音）', e: '📅', key: 'June', ex: 'rule flute tune' },
+        { p: 'ue', snd: '唸 oo', e: '🔵', key: 'blue', ex: 'glue clue true', note: '通常在字的最後' },
+        { p: 'ui', snd: '唸 oo', e: '🍎', key: 'fruit', ex: 'juice suit', note: '通常在字的中間' }] }] },
+  { id: 'rctrl', ic: '🚗', zh: 'R 控制母音：母音被 r 帶走', en: 'R-Controlled Vowels', g: 6.1, c: '#b91c1c', bg: '#fef2f2',
+    tip: '母音後面跟著 <b>r</b>，就不唸長音也不唸短音，變成新的音。<b>er、ir、ur 唸起來一樣</b>！',
+    rows: [
+      { label: 'ar', small: '像海盜 Arrr', tiles: [{ p: 'ar', e: '🚗', key: 'car', ex: 'star park farm shark' }] },
+      { label: 'or', small: '', tiles: [
+        { p: 'or', e: '🍴', key: 'fork', ex: 'corn horse short' },
+        { p: '-or', snd: '在字尾唸 er', e: '👨‍⚕️', key: 'doctor', ex: 'actor sailor' }] },
+      { label: 'er ir ur', small: '同音三胞胎', tiles: [
+        { p: 'er', e: '👩‍🏫', key: 'teacher', ex: 'her mother tiger' },
+        { p: 'ir', e: '🐦', key: 'bird', ex: 'girl shirt first' },
+        { p: 'ur', e: '🐢', key: 'turtle', ex: 'nurse purple hurt' }] }] },
+  { id: 'diph', ic: '🎈', zh: '雙母音：嘴巴會滑動', en: 'Diphthongs', g: 6.1, c: '#0d9488', bg: '#f0fdfa',
+    tip: '一個音裡嘴型會<b>滑動</b>。同一個音兩種拼法：<b>中間</b>用 oi / ou，<b>最後</b>用 oy / ow。',
+    rows: [
+      { label: 'oi / oy', small: '唸 oi', tiles: [
+        { p: 'oi', e: '🪙', key: 'coin', ex: 'oil boil point', note: '通常在字的中間' },
+        { p: 'oy', e: '🧸', key: 'toy', ex: 'boy joy enjoy', note: '通常在字的最後' }] },
+      { label: 'ou / ow', small: '唸 ou（ㄠ）', tiles: [
+        { p: 'ou', e: '🏠', key: 'house', ex: 'mouse cloud mouth', note: '通常在字的中間' },
+        { p: 'ow', e: '🐄', key: 'cow', ex: 'down brown owl', note: '⚠️ ow 也可能唸 snow 的 Long O' }] }] }
+];
+/* 每個年級目前學到哪裡、這學期的重點 */
+const CHART_GRADE = { '5': { upto: 5.1, now: ['team'] }, '6': { upto: 6.1, now: ['rctrl', 'diph'] } };
+const G_NAME = { 3.1: '三上', 3.2: '三下', 4.1: '四上', 4.2: '四下', 5.1: '五上', 5.2: '五下', 6.1: '六上', 6.2: '六下' };
+let chartShowAll = false, chartZoom = null;
+
+function chartTile(t, c) {
+  const words = (t.ex || '').split(/\s+/).filter(Boolean);
+  const exHTML = words.map(w => { const say = w.includes('→') ? w.replace('→', ' ') : w; return `<span data-say="${say}">${w.replace('→', ' → ')}</span>`; }).join('');
+  const keySay = t.key.replace('→', ' ');
+  return `<div class="ctile">
+    <button class="pat" data-say="${keySay}">${t.p}</button>
+    ${t.snd ? `<div class="snd">${t.snd}</div>` : ''}
+    <div class="key">${t.e} <span data-say="${keySay}">${t.key}</span></div>
+    ${words.length ? `<div class="ex">${exHTML}</div>` : ''}
+    ${t.note ? `<div class="note">${t.note}</div>` : ''}</div>`;
+}
+function renderChart() {
+  const G = CHART_GRADE[currentGrade];
+  $('chartGradeText').textContent = `${GRADE_CONFIG[currentGrade].name}・學到${G_NAME[G.upto]}`;
+  const list = CHART.filter(sec => chartZoom ? sec.id === chartZoom : (chartShowAll || sec.g <= G.upto));
+  $('chartJump').innerHTML = chartZoom ? '' : list.map(sec =>
+    `<button data-jump="${sec.id}" class="${G.now.includes(sec.id) ? 'now' : ''}">${sec.ic} ${sec.zh.split('：')[0]}</button>`).join('');
+  $('chartShowAll').hidden = !!chartZoom;
+  $('chartShowAll').classList.toggle('on', chartShowAll);
+  $('chartExit').hidden = !chartZoom;
+  $('chartBody').classList.toggle('zoomed', !!chartZoom);
+  $('chartBody').innerHTML = list.map(sec => {
+    const now = G.now.includes(sec.id), future = sec.g > G.upto;
+    const badge = now ? `<span class="badge now">⭐ 這學期重點</span>` : future ? `<span class="badge future">${G_NAME[sec.g]}才會學</span>` : `<span class="badge">${G_NAME[sec.g]}學過</span>`;
+    const body = sec.rows
+      ? sec.rows.map(r => `<div class="crow"><div class="crow-label">${r.label}${r.small ? `<small>${r.small}</small>` : ''}</div>
+          <div class="ctiles">${r.tiles.map(t => chartTile(t, sec.c)).join('')}</div></div>`).join('')
+      : `<div class="ctiles ${sec.compact ? 'compact' : ''}">${sec.tiles.map(t => chartTile(t, sec.c)).join('')}</div>`;
+    return `<section class="csec ${now ? 'now' : ''} ${future ? 'future' : ''}" id="csec-${sec.id}" style="--c:${sec.c};--bg:${sec.bg}">
+      <div class="csec-h"><h3>${sec.ic} ${sec.zh}</h3><span class="en">${sec.en}</span>${badge}
+        <button class="zoom" data-zoom="${chartZoom ? '' : sec.id}" title="${chartZoom ? '回到全部' : '放大這一類'}">${chartZoom ? '⬅️' : '🔍'}</button></div>
+      <p class="csec-tip">${sec.tip}</p>${body}</section>`;
+  }).join('');
+}
+function setChartLayout(on) { document.querySelector('.main-stage').classList.toggle('chart-mode', on); }
+$('chartBody').addEventListener('click', e => {
+  const z = e.target.closest('[data-zoom]');
+  if (z) { chartZoom = z.dataset.zoom || null; renderChart(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const s = e.target.closest('[data-say]');
+  if (s) speakWord(s.dataset.say);
+});
+$('chartJump').addEventListener('click', e => {
+  const b = e.target.closest('[data-jump]'); if (!b) return;
+  const el = $('csec-' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('chartShowAll').onclick = () => { chartShowAll = !chartShowAll; renderChart(); };
+$('chartExit').onclick = () => { chartZoom = null; renderChart(); };
 
 /* =========================================================
    13. 事件綁定與鍵盤快捷鍵
