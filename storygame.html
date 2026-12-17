@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎮 小書遊戲</title>
+<style>
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; height:100%; overflow:hidden; }
+  body { color:#3b2f2a; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    font-family:'ㄅ源泉注音圓體R','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
+    background:#fdf3df radial-gradient(circle at 30% 10%, #fff8e8 0, #fbe6c2 75%); }
+  button { font:inherit; cursor:pointer; border:none; }
+  .top { height:11vh; display:flex; align-items:center; gap:1.5vw; padding:0 2.5vw; }
+  .top h1 { margin:0; font-size:4.2vh; flex:1; }
+  .pill { background:#fff; border:.35vh solid #f0d9b5; border-radius:99px; padding:1.2vh 2vw; font-size:2.6vh; font-weight:bold; color:#7a5c45; box-shadow:0 .5vh 0 #f0d9b5; }
+  .pill:active { transform:translateY(.4vh); box-shadow:none; }
+  .main { height:89vh; padding:0 2.5vw 2.5vh; display:flex; flex-direction:column; }
+  .conn { position:fixed; left:50%; top:8px; transform:translateX(-50%); background:#3b2f2a; color:#fff; padding:6px 14px; border-radius:99px; font-size:14px; z-index:300; }
+
+  /* 選單 */
+  .menu { flex:1; display:flex; gap:4vw; align-items:center; justify-content:center; }
+  .mbtn { width:34vw; height:52vh; border-radius:4vh; background:#fff; box-shadow:0 1.4vh 0 #e8cfa9, 0 2vh 4vh rgba(90,60,30,.15);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2vh; font-size:5vh; font-weight:bold; }
+  .mbtn .ic { font-size:14vh; }
+  .mbtn small { font-size:2.6vh; color:#9a7b62; font-weight:normal; }
+  .mbtn:active { transform:translateY(1vh); box-shadow:0 .4vh 0 #e8cfa9; }
+
+  /* 排排看 */
+  .label { font-size:3.2vh; font-weight:bold; margin:.6vh 0 1.2vh; display:flex; align-items:center; gap:1.5vw; }
+  .row3 { display:flex; gap:2vw; justify-content:center; }
+  .slot, .card { width:27vw; height:30vh; border-radius:2vh; position:relative; }
+  .slot { border:.6vh dashed #d9b98a; background:rgba(255,255,255,.45); display:flex; align-items:center; justify-content:center; font-size:12vh; color:#e6cda6; font-weight:bold; }
+  .slot.filled { border-style:solid; border-color:#ff8a3d; background:#fff; }
+  .slot.good { border-color:#2bb3a3; box-shadow:0 0 0 .8vh rgba(43,179,163,.3); }
+  .slot.bad { border-color:#ff5a5a; animation:shake .45s; }
+  .slot img, .card img { width:100%; height:100%; object-fit:contain; border-radius:1.4vh; background:#fff; }
+  .slot .n { position:absolute; left:-1.2vh; top:-1.6vh; width:6vh; height:6vh; border-radius:50%; background:#ff8a3d; color:#fff; font-size:3.6vh; display:flex; align-items:center; justify-content:center; z-index:2; }
+  .card { background:#fff; box-shadow:0 1vh 2.4vh rgba(90,60,30,.2); transition:transform .2s, opacity .2s; padding:.6vh; }
+  .card:active { transform:scale(.97); }
+  .card.used { opacity:.15; pointer-events:none; }
+  .actions { display:flex; gap:2vw; justify-content:center; margin-top:auto; padding-top:2vh; }
+  .big { font-size:3.6vh; font-weight:bold; padding:1.8vh 4vw; border-radius:99px; color:#fff; background:#ff8a3d; box-shadow:0 .9vh 0 #d2661f; }
+  .big.teal { background:#2bb3a3; box-shadow:0 .9vh 0 #1c8a7d; }
+  .big.gray { background:#b9a58e; box-shadow:0 .9vh 0 #8f7c66; }
+  .big:active { transform:translateY(.7vh); box-shadow:0 .2vh 0 rgba(0,0,0,.2); }
+  .big:disabled { opacity:.4; }
+  @keyframes shake { 20%,60% { transform:translateX(-1.4vh); } 40%,80% { transform:translateX(1.4vh); } }
+  @keyframes pop { 0% { transform:scale(.6); opacity:0; } 70% { transform:scale(1.06); } 100% { transform:scale(1); opacity:1; } }
+
+  /* 聽聲音猜書 */
+  .gtop { display:flex; align-items:center; justify-content:center; gap:3vw; margin:1vh 0 2.5vh; }
+  .speaker { width:16vh; height:16vh; border-radius:50%; background:#ff8a3d; color:#fff; font-size:8vh; box-shadow:0 1vh 0 #d2661f; }
+  .speaker.on { animation:pulse .8s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.08); } }
+  .q { font-size:4.4vh; font-weight:bold; }
+  .covers { flex:1; display:grid; grid-template-columns:repeat(6,1fr); gap:1.8vw; align-items:start; }
+  .cov { background:#fff; border-radius:2vh; padding:.8vh; box-shadow:0 1vh 0 #e8cfa9; position:relative; }
+  .cov img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:1.4vh; display:block; }
+  .cov .t { font-size:2.6vh; font-weight:bold; margin:.6vh 0 .2vh; text-align:center; }
+  .cov.wrong { opacity:.3; animation:shake .45s; pointer-events:none; }
+  .cov.right { box-shadow:0 0 0 1vh #2bb3a3, 0 1vh 0 #1c8a7d; }
+
+  .reveal { position:fixed; inset:0; background:rgba(40,25,10,.6); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:50; gap:2vh; }
+  .reveal img { max-width:80vw; max-height:68vh; border-radius:2vh; background:#fff; padding:1vh; animation:pop .5s; box-shadow:0 2vh 5vh rgba(0,0,0,.4); }
+  .reveal .msg { color:#fff; font-size:6vh; font-weight:bold; text-shadow:0 .4vh 0 rgba(0,0,0,.3); }
+  .score { font-size:3vh; font-weight:bold; color:#9a7b62; }
+  canvas#fx { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:60; }
+  .empty { flex:1; display:flex; align-items:center; justify-content:center; font-size:4vh; color:#9a7b62; text-align:center; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="conn" id="conn">連線中…</div>
+<canvas id="fx"></canvas>
+
+<div class="top">
+  <button class="pill" id="homeBtn" hidden>⬅ 選遊戲</button>
+  <h1 id="title">🎮 小書遊戲</h1>
+  <a class="pill" href="storybook.html" style="text-decoration:none">📚 小書劇場</a>
+</div>
+
+<div class="main">
+  <!-- 選單 -->
+  <div class="menu" id="menu">
+    <button class="mbtn" id="goOrder"><span class="ic">🧩</span>故事排排看<small>把故事的順序排回來</small></button>
+    <button class="mbtn" id="goGuess"><span class="ic">👂</span>聽聲音猜書<small>聽配音，猜是哪一本</small></button>
+  </div>
+
+  <!-- 排排看 -->
+  <div id="order" hidden style="display:flex;flex-direction:column;height:100%">
+    <div class="label">📖 <span id="oTitle"></span>　<span style="font-size:2.6vh;color:#9a7b62;font-weight:normal">先發生的放 1，接著放 2、3</span></div>
+    <div class="row3" id="slots"></div>
+    <div class="label" style="margin-top:3vh">👇 點一張圖，放到上面的格子</div>
+    <div class="row3" id="tray"></div>
+    <div class="actions">
+      <button class="big gray" id="oReset">↺ 重來</button>
+      <button class="big" id="oCheck" disabled>✔ 對答案</button>
+      <button class="big teal" id="oNext">下一本 ▶</button>
+    </div>
+  </div>
+
+  <!-- 聽聲音猜書 -->
+  <div id="guess" hidden style="display:flex;flex-direction:column;height:100%">
+    <div class="gtop">
+      <button class="speaker" id="gPlay">🔊</button>
+      <div><div class="q" id="gQ">聽聽看，這是哪一本書？</div><div class="score" id="gScore"></div></div>
+      <button class="big teal" id="gNext" style="margin-left:auto">下一題 ▶</button>
+    </div>
+    <div class="covers" id="covers"></div>
+    <div class="empty" id="gEmpty" hidden>還沒有小朋友的配音喔！<br>先到「📚 小書劇場」的老師模式錄音吧</div>
+  </div>
+</div>
+
+<div class="reveal" id="reveal" hidden>
+  <div class="msg" id="revMsg">答對了！</div>
+  <img id="revImg" alt="">
+  <button class="big teal" id="revClose">好 ✔</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { firebaseConfig, APP_ID } from './config.js';
+
+/* 和 storybook.html 用同一份書單（書名可在小書劇場老師模式改） */
+const BOOKS = [
+  { id:'b01', title:'' }, { id:'b02', title:'' }, { id:'b03', title:'香蕉' },
+  { id:'b04', title:'' }, { id:'b05', title:'小可可' }, { id:'b06', title:'多多玩偶' },
+];
+const PAGES = 5;
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const COL = ['artifacts', APP_ID, 'public', 'data', 'storybook'];
+const $ = id => document.getElementById(id);
+const audioMeta = {}; let titles = {};
+const bookTitle = i => titles[BOOKS[i].id] || BOOKS[i].title || `第 ${i + 1} 本`;
+const img = (b, p) => `storybook/${b}/p${p}.jpg`;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 聲音 ---------- */
+let actx = null;
+const ctx = () => (actx ||= new (window.AudioContext || window.webkitAudioContext)());
+async function unlock() { if (ctx().state !== 'running') await ctx().resume(); }
+function tone(freqs, dur = .12, type = 'triangle', vol = .25) {
+  const c = ctx(); let t = c.currentTime;
+  freqs.forEach(f => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur * 1.8);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur * 2); t += dur;
+  });
+}
+const ding = () => tone([660, 880, 1320], .1);
+const buzz = () => tone([180, 140], .16, 'square', .12);
+const pick = () => tone([520], .06, 'sine', .2);
+
+const bufCache = {};
+async function loadAudio(key) {
+  const m = audioMeta[key]; if (!m) return null;
+  const ck = key + '@' + m.v; if (bufCache[ck]) return bufCache[ck];
+  const snap = await getDocs(collection(db, ...COL, key, 'chunks'));
+  const parts = []; snap.forEach(d => { const i = +d.id; if (i < m.n) parts[i] = d.data().d; });
+  if (parts.length !== m.n || parts.some(x => x == null)) return null;
+  const bin = atob(parts.join('')), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return bufCache[ck] = await ctx().decodeAudioData(u8.buffer);
+}
+let playing = [];
+function stopAudio() { playing.forEach(s => { try { s.stop(); } catch {} }); playing = []; }
+async function playBuf(buf, at = 0) {
+  const s = ctx().createBufferSource(); s.buffer = buf; s.connect(ctx().destination);
+  s.start(ctx().currentTime + at); playing.push(s);
+  return new Promise(r => s.onended = r);
+}
+
+/* ---------- 彩帶 ---------- */
+const fx = $('fx'), fg = fx.getContext('2d'); let parts = [], fxRaf = 0;
+function confetti() {
+  fx.width = innerWidth; fx.height = innerHeight;
+  for (let i = 0; i < 160; i++) parts.push({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .55,
+    vx: (Math.random() - .5) * 22, vy: -Math.random() * 22 - 8, r: Math.random() * 6, c: ['#ff6b6b','#ffd23f','#4ecdc4','#a78bfa','#ff8fb1'][i % 5], life: 140 });
+  cancelAnimationFrame(fxRaf);
+  const step = () => {
+    fg.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(p => --p.life > 0);
+    parts.forEach(p => { p.vy += .5; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += .2;
+      fg.save(); fg.translate(p.x, p.y); fg.rotate(p.r); fg.fillStyle = p.c; fg.fillRect(-8, -4, 16, 8); fg.restore(); });
+    if (parts.length) fxRaf = requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* ---------- 畫面切換 ---------- */
+function show(which) {
+  stopAudio();
+  ['menu', 'order', 'guess'].forEach(id => $(id).hidden = id !== which);
+  $('homeBtn').hidden = which === 'menu';
+  $('title').textContent = { menu: '🎮 小書遊戲', order: '🧩 故事排排看', guess: '👂 聽聲音猜書' }[which];
+}
+$('homeBtn').onclick = () => show('menu');
+$('goOrder').onclick = () => { unlock(); show('order'); newOrder(); };
+$('goGuess').onclick = () => { unlock(); show('guess'); newGuess(); };
+
+/* ══════════ 故事排排看 ══════════ */
+let oBook = -1, oQueue = [], placed = [null, null, null], tray = [];
+function newOrder() {
+  if (!oQueue.length) oQueue = shuffle([0, 1, 2, 3, 4, 5].filter(i => i !== oBook));
+  oBook = oQueue.pop();
+  do { tray = shuffle([2, 3, 4]); } while (tray.join() === '2,3,4');
+  placed = [null, null, null];
+  $('oTitle').textContent = bookTitle(oBook);
+  renderOrder();
+}
+function renderOrder(result) {
+  const b = BOOKS[oBook].id;
+  $('slots').innerHTML = placed.map((p, i) => {
+    const cls = p ? 'filled' + (result ? (result[i] ? ' good' : ' bad') : '') : '';
+    return `<div class="slot ${cls}" data-i="${i}"><span class="n">${i + 1}</span>${p ? `<img src="${img(b, p)}">` : i + 1}</div>`;
+  }).join('');
+  $('tray').innerHTML = tray.map(p => `<button class="card ${placed.includes(p) ? 'used' : ''}" data-p="${p}"><img src="${img(b, p)}"></button>`).join('');
+  $('oCheck').disabled = placed.includes(null);
+  document.querySelectorAll('#tray .card').forEach(el => el.onclick = () => {
+    const i = placed.indexOf(null); if (i < 0) return;
+    placed[i] = +el.dataset.p; pick(); renderOrder();
+  });
+  document.querySelectorAll('#slots .slot.filled').forEach(el => el.onclick = () => {
+    if (result) return;
+    placed[+el.dataset.i] = null; renderOrder();
+  });
+}
+$('oReset').onclick = () => { stopAudio(); placed = [null, null, null]; renderOrder(); };
+$('oNext').onclick = () => { stopAudio(); newOrder(); };
+$('oCheck').onclick = async () => {
+  const res = placed.map((p, i) => p === i + 2);
+  renderOrder(res);
+  if (res.every(Boolean)) {
+    ding(); confetti();
+    // 依順序播三頁的配音，播到哪一格就亮哪一格
+    const b = BOOKS[oBook].id;
+    const bufs = await Promise.all([2, 3, 4].map(p => loadAudio(`${b}_p${p}`).catch(() => null)));
+    await new Promise(r => setTimeout(r, 900));
+    for (let i = 0; i < 3; i++) {
+      if ($('order').hidden || placed[i] !== i + 2) return;
+      const el = document.querySelectorAll('#slots .slot')[i];
+      el.style.transform = 'scale(1.08)'; el.style.transition = 'transform .3s';
+      if (bufs[i]) await playBuf(bufs[i]); else await new Promise(r => setTimeout(r, 1200));
+      el.style.transform = '';
+    }
+  } else {
+    buzz();
+    setTimeout(() => { placed = placed.map((p, i) => p === i + 2 ? p : null); renderOrder(); }, 1100);
+  }
+};
+
+/* ══════════ 聽聲音猜書 ══════════ */
+let gAns = null, gDone = false, gHistory = [], gRight = 0, gCount = 0;
+function newGuess() {
+  stopAudio();
+  const keys = Object.keys(audioMeta).filter(k => /^b\d\d_p[1-4]$/.test(k));  // 封底不出題
+  $('gEmpty').hidden = keys.length > 0; $('covers').hidden = !keys.length;
+  $('gPlay').disabled = !keys.length; $('gNext').hidden = !keys.length;
+  if (!keys.length) return;
+  let pool = keys.filter(k => !gHistory.includes(k));
+  if (!pool.length) { gHistory = []; pool = keys; }
+  // 盡量不要連續兩題同一本
+  const last = gAns?.split('_')[0];
+  const pool2 = pool.filter(k => !k.startsWith(last));
+  gAns = shuffle(pool2.length ? pool2 : pool)[0];
+  gHistory.push(gAns); gDone = false; gCount++;
+  $('gQ').textContent = `第 ${gCount} 題：聽聽看，這是哪一本書？`;
+  $('gScore').textContent = gCount > 1 ? `已答對 ${gRight} 題` : '';
+  $('covers').innerHTML = BOOKS.map((b, i) => `<button class="cov" data-b="${b.id}"><img src="${img(b.id, 1)}"><div class="t">${bookTitle(i)}</div></button>`).join('');
+  let tries = 0;
+  document.querySelectorAll('.cov').forEach(el => el.onclick = () => {
+    if (gDone) return;
+    const b = el.dataset.b;
+    if (gAns.startsWith(b + '_')) {
+      gDone = true; if (tries === 0) gRight++;
+      el.classList.add('right'); ding(); confetti(); stopAudio();
+      $('revMsg').textContent = tries === 0 ? '🎉 答對了！' : '🎉 找到了！';
+      $('revImg').src = img(b, gAns.split('_p')[1]);
+      setTimeout(() => $('reveal').hidden = false, 500);
+    } else { tries++; el.classList.add('wrong'); buzz(); }
+  });
+  setTimeout(playQ, 400);
+}
+async function playQ() {
+  if (!gAns) return;
+  await unlock(); stopAudio();
+  $('gPlay').classList.add('on');
+  try { const buf = await loadAudio(gAns); if (buf) await playBuf(buf); }
+  finally { $('gPlay').classList.remove('on'); }
+}
+$('gPlay').onclick = playQ;
+$('gNext').onclick = newGuess;
+$('revClose').onclick = () => { $('reveal').hidden = true; stopAudio(); };
+
+/* ---------- 連線 ---------- */
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  $('conn').hidden = true;
+  onSnapshot(collection(db, ...COL), snap => {
+    for (const k in audioMeta) delete audioMeta[k];
+    snap.docs.forEach(d => { if (d.id === '_meta') titles = d.data().titles || {}; else audioMeta[d.id] = d.data(); });
+  }, err => { $('conn').hidden = false; $('conn').textContent = '讀取失敗：' + err.code; });
+});
+signInAnonymously(auth).catch(err => { $('conn').textContent = '連線失敗，請檢查網路後重新整理（' + err.code + '）'; });
+</script>
+</body>
+</html>
