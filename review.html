@@ -90,6 +90,7 @@ a.link{display:inline-block}
 .boxes{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .boxes span{width:38px;height:50px;border:3px solid var(--accent);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--en);font-weight:900;font-size:28px;background:#fff;color:var(--accent)}
 .boxes span.gap{border:0;width:14px;background:none}
+.boxes span.hint{background:var(--line);border-color:var(--ink-soft);color:var(--ink-soft)}
 .spell{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
 .spell input{font-size:30px;font-family:var(--en);font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:14px;width:min(360px,100%);text-align:center;-webkit-user-select:text;user-select:text}
 .fb{text-align:center;font-size:24px;font-weight:900;margin-top:12px;min-height:34px}
@@ -247,32 +248,39 @@ body.board .wrap{max-width:1400px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
-/* 列印紙本 */
+/* 列印紙本：A4 一頁兩篇 */
 #v-print{display:none}
 body.print #v-print{display:block}
 body.print{background:#fff;-webkit-user-select:text;user-select:text}
-.pr{max-width:800px;margin:0 auto;padding:20px;font-size:16px}
-.pr .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:14px}
-.pr h1{font-size:24px}
-.pr .ps{page-break-inside:avoid;border:2px solid #999;border-radius:12px;padding:12px 16px;margin-bottom:18px}
-.pr .ps h2{font-size:20px}
-.pr .passage{font-size:17px;background:#fff;border:1px solid #bbb}
-.pr .passage .ttl{font-size:20px}
-.pr .sched{font-size:15px}
-.pr .grid{display:grid;grid-template-columns:1fr 230px;gap:12px;margin-top:10px}
-.pr .note{border:2px dashed #999;border-radius:10px;padding:8px;font-size:13px;color:#555;min-height:200px}
-.pr .note b{display:block;color:#333;margin-bottom:4px}
-.pr ol{margin:0;padding-left:22px}
-.pr li{margin-bottom:10px;font-family:var(--en);font-weight:700}
-.pr li .o{display:block;font-weight:600;margin-left:4px}
-.pr .skill{font-size:14px;padding:6px 10px}
-.noprint{margin:14px 0}
+.pr{max-width:780px;margin:0 auto;padding:16px;font-size:13px;line-height:1.38}
+.pr .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #333;padding-bottom:4px;margin-bottom:4px;gap:10px;flex-wrap:wrap}
+.pr h1{font-size:18px}
+.pr .rule{margin:4px 0 8px;font-size:12.5px}
+.pr .ps{break-inside:avoid;border:1.5px solid #999;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.pr .ps h2{font-size:14px;margin:0}
+.pr .ps h2 .row{margin:0!important}
+.pr .kind{font-size:11px;padding:1px 8px}
+.pr .skill{font-size:11.5px;padding:3px 8px;margin:4px 0;border-left-width:5px}
+.pr .passage{font-size:13px;line-height:1.4;background:#fff;border:1px solid #bbb;padding:6px 10px;border-radius:8px}
+.pr .passage .ttl{font-size:14px;margin-bottom:2px}
+.pr .passage .pp{margin:0 0 3px}
+.pr .passage .chat{margin:0}
+.pr .passage .chat .bub{padding:1px 8px;margin:1px 0;background:#eef2f8}
+.pr .passage .menu{grid-template-columns:1fr 1fr 1fr;gap:0 10px;margin:2px 0 4px}
+.pr .sched{font-size:13px;margin:3px 0}
+.pr .sched th,.pr .sched td{padding:2px 3px;border-width:1px}
+.pr .grid{display:grid;grid-template-columns:1fr 180px;gap:10px;margin-top:6px}
+.pr .note{border:1.5px dashed #999;border-radius:8px;padding:6px;font-size:11px;color:#555}
+.pr .note b{display:block;color:#333;margin-bottom:2px}
+.pr ol{margin:0;padding-left:20px}
+.pr li{margin-bottom:5px;font-family:var(--en);font-weight:700}
+.pr li .o{display:inline-block;font-weight:600;margin:0 14px 0 0}
+.noprint{margin:10px 0}
 @media print{
   .noprint{display:none!important}
   .pr{padding:0;max-width:none}
-  .pr .ps{break-before:page}
-  .pr .ps:first-of-type{break-before:auto}
-  @page{size:A4;margin:14mm}
+  .pr .ps.newpage{break-before:page}
+  @page{size:A4;margin:10mm}
 }
 </style>
 </head>
@@ -335,7 +343,7 @@ const GRADE = QS.get('grade') === '6' ? '6' : '5';
 const PRINT = QS.has('print');
 const BK = BANK[GRADE];
 const ROSTER = CLASS_ROSTER[GRADE];
-const PT = { base: 100, speed: 50, ev: 50, rubric: 50 };     // 答對 100、速度最多 +50、找到證據 +50、寫句子每項 50
+const PT = { base: 100, speed: 50, ev: 50, rubric: 50, hint: 25, hintMin: 25 };   // 答對 100、速度最多 +50、找到證據 +50、寫句子每項 50、拼字每個提示 −25（最少 25）
 const LIMIT = { mc: 20, spell: 40, order: 45, sort: 60, tap: 40 };   // 每題秒數
 const LV5 = { ic: '📖', zh: '閱讀 Boss', en: 'Reading', name: BK.reading.name };
 const LVS = [null, ...BK.levels.slice(1), LV5];
@@ -399,8 +407,9 @@ function fracOf(it, a) {
   if (it.t === 'tap') { const want = new Set(it.a.map(bare)); const got = new Set((a.taps || []).map(i => bare(it.sent.split(' ')[i]))); return want.size === got.size && [...want].every(w => got.has(w)) ? 1 : 0; }
   return 0;
 }
-function ptsOf(f, ms, lim) {
+function ptsOf(f, ms, lim, hints = 0) {
   if (f <= 0) return 0;
+  if (hints) return f === 1 ? Math.max(PT.hintMin, PT.base - PT.hint * hints) : 0;   // 用了字母提示：沒有速度分，每個提示扣分
   const sp = f === 1 ? Math.round(PT.speed * Math.max(0, lim * 1000 - ms) / (lim * 1000)) : 0;
   return Math.round(PT.base * f) + sp;
 }
@@ -410,6 +419,7 @@ function answerText(it) {
   if (it.t === 'order') return it.items.join(it.join != null ? it.join : '  →  ').replace(/ \?$/, '?');
   if (it.t === 'tap') return it.a.join('、');
   if (it.t === 'write') return it.model;
+  if (it.t === 'read') return (it.words || []).join('  ');
   return '';
 }
 
@@ -417,7 +427,7 @@ function answerText(it) {
    ④  遊戲狀態（存在一份文件，所有平板同步）
    ══════════════════════════════════════════════════════════════════ */
 const blank = () => ({ absent: [], teams: {}, mult: true, lv: 0, cur: null, ans: {}, stats: {}, qs: {}, done: {},
-  tip: false, wrong: false, w: {}, wsc: {}, wshow: null, model: false, rd: null, rans: {}, rsc: {}, last: null });
+  tip: false, wrong: false, w: {}, wsc: {}, wshow: null, model: false, rd: null, rans: {}, rsc: {}, oral: {}, reader: null, last: null });
 let G = blank(), ready = false;
 const st0 = () => ({ pts: 0, l1: 0, l2: 0, l3: 0, l4: 0, l5: 0, ok: 0, n: 0, adj: 0 });
 function statOf(s, seat) { s.stats[seat] = Object.assign(st0(), s.stats[seat] || {}); return s.stats[seat]; }
@@ -466,7 +476,15 @@ const A = {
   go: (qi) => act(s => {
     if (!s.cur) return false;
     s.cur = { lv: s.cur.lv, qi, id: uid(), phase: 'ask', say: 0, at: Date.now() };
-    s.ans = {}; s.tip = false; s.wrong = false; s.wshow = null; s.model = false;
+    s.ans = {}; s.tip = false; s.wrong = false; s.wshow = null; s.model = false; s.reader = null;
+  }),
+  /* 唸唸看：老師點人、給分（可以改分） */
+  reader: (seat) => act(s => { s.reader = s.reader === seat ? null : seat; }),
+  oral: (seat, v) => act(s => {
+    const c = s.cur; if (!c) return false;
+    const k = `${c.lv}-${c.qi}`; s.oral[k] = s.oral[k] || {};
+    const before = s.oral[k][seat] || 0; s.oral[k][seat] = v;
+    addPts(s, seat, c.lv, v - before);
   }),
   reveal: () => act(s => {
     const c = s.cur, it = curItem(s); if (!c || c.phase !== 'ask' || !it) return false;
@@ -541,7 +559,7 @@ const lvLabel = () => G.lv ? `${LVS[G.lv].ic} 第 ${G.lv} 關・${LVS[G.lv].name
 
 /* ── 計時 ── */
 function leftMs() {
-  const it = curItem(); if (!it || !G.cur || G.cur.phase !== 'ask' || it.t === 'write') return null;
+  const it = curItem(); if (!it || !G.cur || G.cur.phase !== 'ask' || it.t === 'write' || it.t === 'read') return null;
   const lim = limitOf(it) * 1000;
   if (L.role === 'student') return L.aid === G.cur.id ? Math.max(0, lim - (Date.now() - L.t0)) : lim;
   return Math.max(0, lim - (Date.now() - (G.cur.at || Date.now())));
@@ -579,13 +597,15 @@ function ensureA() {
   if (L.aid === c.id && L.a) return;
   L.aid = c.id; L.t0 = Date.now();
   const mine = G.ans[L.seat];
-  L.a = { sel: null, text: '', slots: [], bins: {}, taps: [], sent: !!(mine && mine.id === c.id), late: false,
+  L.a = { sel: null, text: '', slots: [], bins: {}, taps: [], hints: 0, sent: !!(mine && mine.id === c.id), late: false,
     order: it.t === 'order' ? shuffle(it.items.map((_, i) => i)) : null };
 }
 function studentQ() {
   const c = G.cur, it = curItem();
   if (c.phase === 'intro') return waitHTML(LVS[c.lv].ic, `第 ${c.lv} 關：${LVS[c.lv].name}`, '等老師按開始，準備好！');
   if (c.phase === 'end') return waitHTML('🎉', '這一關完成了！', '看大螢幕的排行榜');
+  if (it.t === 'read') return qHead(it, c) + readBody(it) + (G.reader === L.seat ? `<div class="fb ok">🎤 輪到你了！站起來大聲唸</div>` : `<div class="fb wait">先小聲練習，老師點到你再大聲唸</div>`)
+    + (((G.oral[`${c.lv}-${c.qi}`] || {})[L.seat]) != null ? `<div class="fb ok">老師給分：＋${G.oral[`${c.lv}-${c.qi}`][L.seat]}</div>` : '');
   ensureA();
   const a = L.a, mine = G.ans[L.seat], rev = c.phase === 'reveal';
   const sent = a.sent || (mine && mine.id === c.id);
@@ -597,10 +617,12 @@ function studentQ() {
       const cls = rev ? (i === it.a ? 'right' : i === sel ? 'wrong' : '') : (i === sel ? 'sel' : '');
       return `<button class="${cls}" data-mc="${i}" ${lock ? 'disabled style="opacity:1"' : ''}><span class="L">${LETTERS[i]}</span>${esc(o)}</button>`; }).join('')}</div>`;
   } else if (it.t === 'spell') {
-    const v = a.text;
-    body = `<div class="row center" style="margin-top:6px"><span class="boxes" id="bx">${[...it.a].map((ch, i) => ch === ' ' ? '<span class="gap"></span>' : `<span>${esc(v[i] || '')}</span>`).join('')}</span></div>
+    const v = a.text, hp = hintEnd(it, a.hints), maxH = it.a.replace(/ /g, '').length - 1;
+    body = `<div class="row center" style="margin-top:6px"><span class="boxes" id="bx">${[...it.a].map((ch, i) => ch === ' ' ? '<span class="gap"></span>' : `<span class="${i < hp ? 'hint' : ''}">${esc(v[i] || '')}</span>`).join('')}</span></div>
       <div class="spell"><input id="sp" maxlength="${it.a.length}" placeholder="${it.a.replace(/ /g, '').length} 個字母" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(v)}" ${lock ? 'disabled' : ''}>
-      ${lock ? '' : '<button class="btn" data-act="send">送出</button>'}</div>`;
+      ${lock ? '' : '<button class="btn" data-act="send">送出</button>'}</div>
+      ${lock ? (mine && mine.id === c.id && mine.h ? `<p class="sub" style="text-align:center">用了 ${mine.h} 個提示</p>` : '')
+        : `<div class="row center" style="margin-top:8px"><button class="btn small ghost" data-act="hint" ${a.hints >= maxH ? 'disabled' : ''}>💡 給我一個字母（−${PT.hint} 分）</button>${a.hints ? `<span class="sub">已用 ${a.hints} 個提示，答對最多 ${Math.max(PT.hintMin, PT.base - PT.hint * a.hints)} 分</span>` : ''}</div>`}`;
   } else if (it.t === 'order') {
     const used = new Set(a.slots), lab = (i) => esc(it.items[i]);
     body = `<p class="sub" style="text-align:center">依序點下面的卡片；點上面的卡片可以拿掉</p>
@@ -610,7 +632,8 @@ function studentQ() {
   } else if (it.t === 'sort') {
     body = it.words.map(([w, b], i) => {
       const my = a.bins[i], cls = rev ? (my === b ? 'right' : 'wrong') : '';
-      return `<div class="sortrow ${cls}"><button class="btn small ghost" data-word="${esc(w)}">🔊</button><span class="w">${esc(w)}</span>
+      const label = it.hide && !rev ? `${i + 1}` : esc(w);
+      return `<div class="sortrow ${cls}"><button class="btn small ghost" data-word="${esc(w)}">🔊</button><span class="w">${label}</span>
         <span class="bins">${it.bins.map((bn, k) => `<button class="${my === k ? 'on' : ''}" data-bin="${i}:${k}" ${lock ? 'disabled style="opacity:1"' : ''}>${esc(bn)}</button>`).join('')}</span></div>`; }).join('')
       + (lock ? '' : `<div class="row center panel"><button class="btn" data-act="send" ${Object.keys(a.bins).length === it.words.length ? '' : 'disabled'}>送出</button></div>`);
   } else if (it.t === 'tap') {
@@ -632,11 +655,29 @@ function studentQ() {
 async function sendAns() {
   const c = G.cur, it = curItem(), a = L.a; if (!it || a.sent || a.late || c.phase !== 'ask') return;
   if (it.t === 'spell') a.text = ($('sp') || {}).value || a.text;
-  const ms = Date.now() - L.t0, f = fracOf(it, a), pts = ptsOf(f, ms, limitOf(it));
+  const ms = Date.now() - L.t0, f = fracOf(it, a), pts = ptsOf(f, ms, limitOf(it), a.hints || 0);
   a.sent = true; render(true);
   const rec = { id: c.id, ok: f === 1, pts, ms };
+  if (a.hints) rec.h = a.hints;
   if (it.t === 'mc') rec.sel = a.sel;
   if (!await patch({ [`ans.${L.seat}`]: rec })) { a.sent = false; render(true); }
+}
+
+/* 拼字提示：前 n 個字母（跳過空格）會填好 */
+function hintEnd(it, n) { let k = 0, i = 0; while (i < it.a.length && k < n) { if (it.a[i] !== ' ') k++; i++; } return i; }
+function giveHint() {
+  const it = curItem(), a = L.a; if (!it || it.t !== 'spell' || a.sent || a.late) return;
+  a.text = (($('sp') || {}).value) ?? a.text;
+  if (a.hints >= it.a.replace(/ /g, '').length - 1) return;
+  a.hints++;
+  const e = hintEnd(it, a.hints);
+  a.text = it.a.slice(0, e) + a.text.slice(e);
+  render(true);
+}
+/* 唸唸看：單字＋句子 */
+function readBody(it) {
+  return `<div class="chips" style="margin-top:14px">${(it.words || []).map(w => `<span class="chip en" style="font-size:30px;padding:8px 18px;background:#fff;border:3px solid var(--line)">${esc(w)}</span>`).join('')}</div>
+    ${it.sent ? `<div class="bigsay">${esc(it.sent)}</div>` : ''}`;
 }
 
 /* ── 學生：第 4 關 ── */
@@ -737,13 +778,17 @@ function boardHTML() {
   if (c.phase === 'end') return endHTML(G.lv) + teamsHTML();
   if (G.lv === 4) return boardW();
   const it = curItem(), ps = present(), rev = c.phase === 'reveal';
+  if (it.t === 'read') { const sc = G.oral[`${c.lv}-${c.qi}`] || {};
+    return qHead(it, c, true) + readBody(it) + (G.reader ? `<div class="who" style="text-align:center;font-size:34px;font-weight:900;margin-top:14px">🎤 ${esc(nameOf(G.reader))} ${tm(G.reader)} 請唸</div>` : '')
+      + `<div class="chips">${ps.map(x => `<span class="chip ${sc[x] ? 'ok' : sc[x] === 0 ? 'bad' : ''}">${sc[x] != null ? (sc[x] ? '✅ +' + sc[x] : '🔁') : '…'} ${esc(nameOf(x))}</span>`).join('')}</div>`
+      + (G.tip ? tipHTML(it.tip) : '') + teamsHTML(); }
   const sentL = ps.filter(x => G.ans[x] && G.ans[x].id === c.id);
   let body = '';
   if (it.t === 'mc') body = `<div class="choices ${it.opts.every(o => o.length < 14) ? 'two' : ''}">${it.opts.map((o, i) => `<button class="${rev && i === it.a ? 'right' : ''}" disabled style="opacity:1"><span class="L">${LETTERS[i]}</span>${esc(o)}</button>`).join('')}</div>`;
   else if (it.t === 'spell') body = `<div class="row center" style="margin-top:8px"><span class="boxes">${[...it.a].map(ch => ch === ' ' ? '<span class="gap"></span>' : `<span>${rev ? esc(ch) : ''}</span>`).join('')}</span></div>`;
   else if (it.t === 'order') body = rev ? `<div class="ans">${esc(answerText(it))}</div>` : `<div class="pool">${shuffleFixedB(it, c.id).map(i => `<button disabled style="opacity:1">${esc(it.items[i])}</button>`).join('')}</div>`;
   else if (it.t === 'sort') body = `<div class="binsboard" style="grid-template-columns:repeat(${it.bins.length},1fr)">${it.bins.map((b, k) => `<div><h3>${esc(b)}</h3>${rev ? it.words.filter(w => w[1] === k).map(w => `<span class="w">${esc(w[0])}</span>`).join('') : ''}</div>`).join('')}</div>
-      ${rev ? '' : `<div class="pool">${it.words.map(w => `<button disabled style="opacity:1">${esc(w[0])}</button>`).join('')}</div>`}`;
+      ${rev ? '' : `<div class="pool">${it.words.map((w, i) => `<button disabled style="opacity:1">${it.hide ? '🔊 ' + (i + 1) : esc(w[0])}</button>`).join('')}</div>`}`;
   else if (it.t === 'tap') { const want = new Set(it.a.map(bare)); body = `<div class="tapline">${it.sent.split(' ').map(w => `<span class="${rev && want.has(bare(w)) ? 'hit' : ''}">${esc(w)}</span>`).join(' ')}</div>`; }
   let foot;
   if (!rev) foot = `<div class="bigtime" data-timer></div><div class="chips">${ps.map(x => `<span class="chip ${sentL.includes(x) ? 'ok' : ''}">${sentL.includes(x) ? '✔' : '…'} ${esc(nameOf(x))}</span>`).join('')}</div>`;
@@ -751,7 +796,7 @@ function boardHTML() {
     const res = ps.map(x => ({ x, a: G.ans[x] && G.ans[x].id === c.id ? G.ans[x] : null }));
     const best = res.filter(r => r.a && r.a.ok).sort((p, q) => p.a.ms - q.a.ms)[0];
     foot = `${it.t === 'mc' || it.t === 'order' ? '' : `<div class="ans">${esc(answerText(it))}</div>`}
-      <div class="chips">${res.map(r => `<span class="chip ${r.a && r.a.ok ? 'ok' : 'bad'}">${r.a && r.a.ok ? '✅' : r.a && r.a.pts ? '◐' : '❌'} ${esc(nameOf(r.x))}${r.a && r.a.pts ? ' +' + r.a.pts : ''}${best && best.x === r.x ? ' 🏅' : ''}</span>`).join('')}</div>
+      <div class="chips">${res.map(r => `<span class="chip ${r.a && r.a.ok ? 'ok' : 'bad'}">${r.a && r.a.ok ? '✅' : r.a && r.a.pts ? '◐' : '❌'} ${esc(nameOf(r.x))}${r.a && r.a.pts ? ' +' + r.a.pts : ''}${r.a && r.a.h ? ' 💡×' + r.a.h : ''}${best && best.x === r.x ? ' 🏅' : ''}</span>`).join('')}</div>
       ${G.tip ? tipHTML(it.tip) : ''}`;
   }
   return qHead(it, c, true) + body + foot + (G.wrong ? wrongHTML(G.lv) : '') + teamsHTML();
@@ -831,6 +876,17 @@ function ctlQ() {
       <div class="row panel"><button class="btn ghost ${G.model ? 'on' : ''}" data-act="model">💡 ${G.model ? '收起' : '顯示'}參考答案</button>
         ${c.qi + 1 < N ? `<button class="btn ok big" data-go="${c.qi + 1}">下一題 ▶</button>` : `<button class="btn ok big" data-act="end">🏁 本關結束</button>`}</div>${nav}</div>`;
   }
+  if (it.t === 'read') {
+    const ps = present(), sc = G.oral[`${lv}-${c.qi}`] || {};
+    const list = ps.map(x => `<b>${esc(nameOf(x))}</b><div class="tx none">${sc[x] != null ? '已給分：' + sc[x] : '還沒唸'}</div>
+      <div class="row" style="gap:6px"><button class="btn small ${G.reader === x ? 'on' : 'ghost'}" data-reader="${x}">🎤 點他唸</button>
+        <span class="rub">${[[PT.base, '✔ 全對'], [PT.base / 2, '½ 一半'], [0, '🔁 再練']].map(([v, t]) => `<button class="${sc[x] === v ? 'on' : ''}" data-oral="${x}:${v}">${t}</button>`).join('')}</span></div>`).join('');
+    return `<div class="card panel"><h3>🎤 第 ${c.qi + 1} / ${N} 題：唸唸看</h3><div class="key">${esc(it.q)}<br><span class="en">${esc(answerText(it))}</span>${it.sent ? `<br><span class="en">${esc(it.sent)}</span>` : ''}</div>
+      <p class="sub">按「🎤 點他唸」，大螢幕會顯示輪到誰；聽完按全對 ${PT.base}／一半 ${PT.base / 2}／再練 0（可以改分）。</p>
+      <div class="wl">${list}</div>
+      <div class="row panel"><button class="btn ghost ${G.tip ? 'on' : ''}" data-act="tip">📖 發音提醒</button>
+        ${c.qi + 1 < N ? `<button class="btn ok big" data-go="${c.qi + 1}">下一題 ▶</button>` : `<button class="btn ok big" data-act="end">🏁 本關結束</button>`}</div>${nav}</div>`;
+  }
   const ps = present(), sentN = ps.filter(x => G.ans[x] && G.ans[x].id === c.id).length;
   const btns = c.phase === 'ask'
     ? `${it.say ? `<button class="btn ghost" data-act="speakme">🔊 這台唸</button><button class="btn ghost" data-act="say">📺 大螢幕唸</button>` : ''}
@@ -882,7 +938,7 @@ function teacherHTML() {
 function studentKey() {
   const c = G.cur, r = G.rd;
   return JSON.stringify([G.lv, G.absent.includes(L.seat), G.teams[L.seat],
-    c && G.lv <= 4 ? [c.id, c.phase, c.qi, G.lv === 4 ? [G.w[L.seat], (G.wsc[c.qi] || {})[L.seat], G.wshow === L.seat] : (G.ans[L.seat] || {}).id] : 0,
+    c && G.lv <= 4 ? [c.id, c.phase, c.qi, G.lv === 4 ? [G.w[L.seat], (G.wsc[c.qi] || {})[L.seat], G.wshow === L.seat] : (G.ans[L.seat] || {}).id, G.reader === L.seat, (G.oral[`${c.lv}-${c.qi}`] || {})[L.seat]] : 0,
     r && G.lv === 5 ? [r.p, r.phase, r.qi, r.rev] : 0, G.lv ? 0 : G.done]);
 }
 function render(force) {
@@ -959,6 +1015,7 @@ document.addEventListener('click', async (e) => {
     if (d.rput) { const [qi, i] = d.rput.split(':').map(Number); L.r.a[qi] = [...(L.r.a[qi] || []), i]; L.r.act = qi; render(true); return; }
     if (d.rback) { const [qi, k] = d.rback.split(':').map(Number); L.r.a[qi].splice(k, 1); render(true); return; }
     if (d.act === 'hear') { if (it && it.say) speak(it.say); return; }
+    if (d.act === 'hint') { giveHint(); return; }
     if (d.act === 'send') { await sendAns(); return; }
     if (d.act === 'wsend') {
       const t = (($('wt') || {}).value || '').trim(); if (!t) { toast({ kind: 'warn', text: '先寫句子再送出' }); return; }
@@ -985,6 +1042,8 @@ document.addEventListener('click', async (e) => {
   if (d.adj) { const [x, n] = d.adj.split(':').map(Number); A.adj(x, n); return; }
   if (d.rub) { const [x, k] = d.rub.split(':').map(Number); A.rub(x, k); return; }
   if (d.wshow) { A.wshow(+d.wshow); return; }
+  if (d.reader) { A.reader(+d.reader); return; }
+  if (d.oral) { const [x, v] = d.oral.split(':').map(Number); A.oral(x, v); return; }
   if (d.passage != null) { A.passage(+d.passage); return; }
   if (d.rq != null) { A.rq(+d.rq); return; }
   switch (d.act) {
@@ -1033,17 +1092,18 @@ async function loadLogs() {
    ⑦  閱讀紙本（review.html?grade=5&print=1，直接列印）
    ══════════════════════════════════════════════════════════════════ */
 function printHTML() {
-  const ps = BK.reading.passages.map((P, n) => `<div class="ps">
+  const ps = BK.reading.passages.map((P, n) => `<div class="ps ${n && n % 2 === 0 ? 'newpage' : ''}">
       <h2>${pHead(P, n)}</h2>
       <div class="skill"><b>🔑 閱讀技巧：${esc(P.skill)}</b>　${esc(P.skillTip)}</div>
       ${passageHTML(P)}
-      <div class="grid"><ol>${P.qs.map(q => `<li>${esc(q.q)}${q.t === 'order'
+      <div class="grid"><ol>${P.qs.map(q => `<li>${esc(q.q)}<br>${q.t === 'order'
         ? `<span class="o">${q.items.map(t => `（　）${esc(t)}`).join('　')}</span>`
         : q.opts.map((o, i) => `<span class="o">(${LETTERS[i]}) ${esc(o)}</span>`).join('')}
-        ${q.ev ? '<span class="o" style="color:#777;font-weight:600">證據：在文章裡畫線 ＿＿＿</span>' : ''}</li>`).join('')}</ol>
+</li>`).join('')}</ol>
       <div class="note"><b>✏️ 技巧筆記</b>${esc(P.note || '')}</div></div></div>`).join('');
-  return `<div class="pr"><div class="noprint row"><button class="btn" onclick="print()">🖨 列印</button><span class="sub">A4 直印，一篇一頁。</span></div>
-    <div class="top"><h1>${esc(BK.title)}・${esc(BK.reading.name)}</h1><span>Class：＿＿＿　No.：＿＿　Name：＿＿＿＿＿＿＿＿</span></div>${ps}</div>`;
+  return `<div class="pr"><div class="noprint row"><button class="btn" onclick="print()">🖨 列印</button><span class="sub">A4 直印，一頁兩篇（共 3 頁）。</span></div>
+    <div class="top"><h1>${esc(BK.title)}・${esc(BK.reading.name)}</h1><span>Class：＿＿＿　No.：＿＿　Name：＿＿＿＿＿＿＿＿</span></div>
+    <p class="rule">★ 作答方式：圈出答案，並在文章裡把<b>答案的證據畫線</b>，旁邊寫上題號。技巧筆記寫在右邊的框框裡。</p>${ps}</div>`;
 }
 
 /* ══════════════════════════════════════════════════════════════════

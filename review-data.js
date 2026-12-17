@@ -9,6 +9,7 @@
      sort   分類到籃子    bins 籃子名稱、words [字, 第幾個籃子]
      tap    點出句子裡的字 sent 句子、a 要點的字
      write  寫句子（第 4 關，老師評分）model 參考答案
+     read   唸唸看（老師點人唸、當場給分）words 單字、sent 句子
    其他欄位：q 題目、pic 圖示、say 大螢幕要唸的內容、tip 講解卡、old: true 代表穿插的舊內容
    ══════════════════════════════════════════════════════════════════ */
 
@@ -19,7 +20,7 @@ export const BANK = {
   range: 'WW5 Unit 3 A Fun Day（星期）＋ Unit 4 My Favorite Subject（科目）',
   map: [
     { day: 'Monday',    story: 'Boka 的課表被咖啡潑到了，快來救援！' },
-    { day: 'Tuesday',   story: '音樂教室裡藏著長母音寶藏' },
+    { day: 'Tuesday',   story: '音樂教室裡藏著長短母音寶藏' },
     { day: 'Wednesday', story: '校園一日，跟同學用英文聊天' },
     { day: 'Thursday',  story: '寫一張卡片給筆友' },
     { day: 'Friday',    story: 'Boss 關：閱讀大挑戰！' }
@@ -27,28 +28,33 @@ export const BANK = {
   levels: [
     null,
     { ic: '🔤', zh: '單字', en: 'Words', name: '課表救援隊', items: [
-      { t: 'mc', q: 'Boka 的課表被咖啡潑到了！這是哪一科？', pic: '🎨🖌️', opts: ['art', 'music', 'math'], a: 0, tip: 'art 美術：畫筆、調色盤' },
-      { t: 'mc', q: '這是哪一科？', pic: '🌏🗺️', opts: ['science', 'social studies', 'Chinese'], a: 1, tip: 'social studies 社會：兩個字，中間要空一格' },
-      { t: 'mc', q: '這是哪一科？', pic: '🧪🔬', opts: ['science', 'PE', 'English'], a: 0, tip: 'science 自然：s 後面有一個不發音的 c' },
-      { t: 'mc', q: '這是哪一科？', pic: '🏃⚽', opts: ['music', 'PE', 'art'], a: 1, tip: 'PE＝Physical Education 體育，兩個字母都大寫' },
-      { t: 'spell', q: '聽聽看，拼出這個星期', pic: '📅', say: 'Wednesday', a: 'Wednesday', tip: 'Wed-nes-day：中間的 d 不發音，第一個字母大寫' },
-      { t: 'spell', q: '聽聽看，拼出這個星期', pic: '📅', say: 'Thursday', a: 'Thursday', tip: 'Thursday 星期四：th 開頭，ur 念 /ɜː/' },
-      { t: 'spell', q: '聽聽看，拼出這個科目', pic: '🔬', say: 'science', a: 'science', tip: 'sci-ence：s 後面有個不發音的 c' },
-      { t: 'spell', q: '聽聽看，拼出這個科目', pic: '🀄', say: 'Chinese', a: 'Chinese', tip: '語言的字第一個字母一定大寫：Chinese、English' },
+      { t: 'mc', q: 'I like to run and play ball. My favorite subject is ___.', opts: ['PE', 'art', 'music'], a: 0, tip: '跑步、打球 → PE 體育課' },
+      { t: 'mc', q: 'I can sing and dance in ___ class.', opts: ['math', 'music', 'science'], a: 1, tip: '唱歌、跳舞 → music 音樂課' },
+      { t: 'mc', q: 'Amy likes to draw. Her favorite subject is ___.', opts: ['Chinese', 'social studies', 'art'], a: 2, tip: '畫畫 → art 美術課' },
+      { t: 'mc', q: 'Ten and five is fifteen. We are in ___ class.', opts: ['math', 'English', 'PE'], a: 0, tip: '算數字 → math 數學課' },
+      { t: 'mc', q: 'Frogs, rabbits, and flowers! It\'s ___ class.', opts: ['music', 'science', 'Chinese'], a: 1, tip: '觀察動物和植物 → science 自然課' },
+      { t: 'mc', q: 'Kevin reads A, B, C books. His favorite subject is ___.', opts: ['English', 'math', 'PE'], a: 0, tip: 'A、B、C → English 英語課' },
+      { t: 'spell', q: '聽聽看，拼出這個星期', say: 'Wednesday', a: 'Wednesday', tip: 'Wed-nes-day：中間的 d 不發音，第一個字母大寫' },
+      { t: 'spell', q: '聽聽看，拼出這個星期', say: 'Thursday', a: 'Thursday', tip: 'Thursday 星期四：th 開頭，ur 念 /ɜː/' },
+      { t: 'spell', q: '聽聽看，拼出這個科目', say: 'science', a: 'science', tip: 'sci-ence：s 後面有個不發音的 c' },
       { t: 'order', q: '把一週排好順序（從星期日開始）', items: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], tip: '課本的一週從 Sunday 開始，到 Saturday 結束' },
-      { t: 'mc', q: '星期五的前一天是？', pic: '📅', opts: ['Thursday', 'Saturday', 'Wednesday'], a: 0, tip: 'Thursday → Friday → Saturday' },
-      { t: 'mc', q: '哪個拼法正確？', opts: ['monday', 'Monday', 'MonDay'], a: 1, tip: '星期的第一個字母一定要大寫，其他小寫' },
-      { t: 'mc', q: "It's math time! 數學課要帶什麼？", pic: '➗', opts: ['📏 ruler', '⚽ ball', '🪁 kite'], a: 0, old: true, tip: 'ruler 尺（4 上文具）' }
+      { t: 'mc', q: 'Monday, Tuesday, ___, Thursday', opts: ['Friday', 'Wednesday', 'Sunday'], a: 1, tip: 'Tuesday 的下一天是 Wednesday' },
+      { t: 'mc', q: "It's math time. I need a ___.", opts: ['ruler', 'kite', 'doll'], a: 0, old: true, tip: 'ruler 尺（4 上文具）；kite、doll 是玩具（3 上）' }
     ]},
-    { ic: '🔊', zh: '發音', en: 'Phonics', name: '長母音尋寶', items: [
-      { t: 'sort', q: '把字放進正確的籃子（點字可以聽）', bins: ['o_e', 'oa', 'ow'], words: [['home', 0], ['rope', 0], ['nose', 0], ['boat', 1], ['coat', 1], ['road', 1], ['snow', 2], ['bowl', 2], ['slow', 2]], tip: 'o_e、oa、ow 都念長音 /oʊ/，只是拼法不一樣' },
-      { t: 'mc', q: '聽聽看，c _ _ t 中間要填什麼？', pic: '🧥', say: 'coat', opts: ['oa', 'o_e', 'ow'], a: 0, tip: 'coat 外套：oa 在字中間' },
-      { t: 'mc', q: '聽聽看，哪個字的母音不一樣？', pic: '👂', say: 'boat. coat. cute.', opts: ['boat', 'coat', 'cute'], a: 2, tip: 'boat、coat 是長音 o；cute 是長音 u' },
-      { t: 'sort', q: 'u_e 有兩種念法，聽聽看分一分', bins: ['/juː/ 像 you', '/uː/ 像 oo'], words: [['cute', 0], ['mute', 0], ['rule', 1], ['flute', 1]], tip: 'cute、mute 念 /juː/；rule、flute 念 /uː/' },
-      { t: 'mc', q: 'j _ _ ce 要填什麼？（juice 是 4 下學過的字）', pic: '🧃', say: 'juice', opts: ['ui', 'ue', 'u_e'], a: 0, old: true, tip: 'ui 在字中間：juice、fruit' },
-      { t: 'mc', q: 'bl _ _ 要填什麼？（顏色 blue）', pic: '🔵', say: 'blue', opts: ['ue', 'ui', 'u_e'], a: 0, old: true, tip: 'ue 常在字尾：blue、true、clue' },
-      { t: 'tap', q: '點出所有「長音 o」的字', say: 'The goat is on the boat in the snow.', sent: 'The goat is on the boat in the snow.', a: ['goat', 'boat', 'snow'], tip: 'goat、boat 是 oa；snow 是 ow' },
-      { t: 'tap', q: '點出所有「長音 u」的字', say: 'Luke likes blue juice.', sent: 'Luke likes blue juice.', a: ['Luke', 'blue', 'juice'], tip: 'likes 是長音 i，不是長音 u 喔！' }
+    { ic: '🔊', zh: '發音', en: 'Phonics', name: '長短母音尋寶', items: [
+      { t: 'sort', hide: true, q: '只能用聽的！a、e、i：短母音還是長母音？', say: 'One, cap. Two, cape. Three, bed. Four, feet. Five, kit. Six, kite.', bins: ['short 短母音', 'long 長母音'], words: [['cap', 0], ['cape', 1], ['bed', 0], ['feet', 1], ['kit', 0], ['kite', 1]], tip: 'cap、bed、kit 是短母音；cape、feet、kite 是長母音（念字母本身的音）' },
+      { t: 'sort', hide: true, q: '只能用聽的！o、u：短母音還是長母音？', say: 'One, hop. Two, hope. Three, cub. Four, cube. Five, not. Six, note.', bins: ['short 短母音', 'long 長母音'], words: [['hop', 0], ['hope', 1], ['cub', 0], ['cube', 1], ['not', 0], ['note', 1]], tip: '字尾加 e（silent e），前面的母音就變長音：hop → hope、cub → cube' },
+      { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'cape', opts: ['cap', 'cape', 'cup'], a: 1, tip: 'cape 的 a 是長音 /eɪ/；cap 是短音 /æ/' },
+      { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'hop', opts: ['hop', 'hope', 'hip'], a: 0, tip: 'hop 是短音 o；hope 是長音 o' },
+      { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'cube', opts: ['cub', 'cube', 'cab'], a: 1, tip: 'cube 的 u 是長音 /juː/' },
+      { t: 'mc', q: '聽聽看，r _ _ n 中間要填什麼？', say: 'rain', opts: ['ai', 'ay', 'a_e'], a: 0, tip: 'ai 在字中間（rain），ay 在字尾（day）' },
+      { t: 'mc', q: '聽聽看，tr _ _ 要填什麼？', say: 'tree', opts: ['ee', 'ea', 'e_e'], a: 0, tip: 'tree 樹：ee' },
+      { t: 'mc', q: '聽聽看，n _ _ _ t 要填什麼？', say: 'night', opts: ['igh', 'ie', 'i_e'], a: 0, tip: 'night 晚上：igh，gh 不發音' },
+      { t: 'mc', q: '聽聽看，c _ _ t 要填什麼？', say: 'coat', opts: ['oa', 'o_e', 'ow'], a: 0, tip: 'coat 外套：oa 在字中間' },
+      { t: 'mc', q: 'bl _ _ 要填什麼？（顏色 blue）', say: 'blue', opts: ['ue', 'ui', 'u_e'], a: 0, old: true, tip: 'ue 常在字尾：blue、true、clue' },
+      { t: 'tap', q: '點出所有「長母音」的字', say: 'Jake has a red cap and a blue kite.', sent: 'Jake has a red cap and a blue kite.', a: ['Jake', 'blue', 'kite'], tip: 'Jake、blue、kite 是長母音；has、red、cap 是短母音' },
+      { t: 'tap', q: '點出所有「短母音」的字', say: 'Ten big cats sit on my bed.', sent: 'Ten big cats sit on my bed.', a: ['Ten', 'big', 'cats', 'sit', 'on', 'bed'], tip: 'my 是長音 i，不是短母音喔！' },
+      { t: 'read', q: '唸唸看！老師點到你，就大聲唸出來', words: ['cap', 'cape', 'kit', 'kite', 'hop', 'hope', 'cub', 'cube', 'rain', 'tree', 'night', 'boat'], sent: 'Jake has a red cap and a blue kite.', tip: '短母音短短的；長母音念字母本身的名字' }
     ]},
     { ic: '💬', zh: '句子', en: 'Sentences', name: '校園一日情境', items: [
       { t: 'mc', q: "今天是星期三。Amy 問：Is it Tuesday today?", pic: '📅 WED', opts: ["Yes, it is.", "No, it isn't. It's Wednesday.", "No, it isn't. It's Tuesday."], a: 1, tip: 'No 的回答後面，要補上正確的星期' },
@@ -105,10 +111,10 @@ export const BANK = {
           { k: 'chat', s: ['Amy: My favorite subject is art.', 'Is it Thursday today?', "No, it isn't.", "It's Wednesday.", "I'm sad."] }
         ],
         qs: [
-          { q: '為什麼 Boka 星期二和星期四很開心？', opts: ['那兩天有 PE', '那兩天有 art', '那兩天沒有上課'], a: 0, ev: [0, 1], col: [2, 4], tip: 'Boka 最喜歡 PE，課表上 Tuesday、Thursday 都有 PE' },
-          { q: '為什麼 Amy 今天很難過？', opts: ['今天星期三，沒有 art', '今天星期四，沒有 art', '今天星期三，沒有 PE'], a: 0, ev: [5, 6], col: [3], tip: "It's Wednesday. → 看 Wednesday 那一欄：math、science、Chinese，沒有 art" },
+          { q: 'Boka is happy on Tuesday and Thursday. Why?（為什麼）', opts: ['PE is on Tuesday and Thursday.', 'Art is on Tuesday and Thursday.', 'Music is on Tuesday and Thursday.'], a: 0, ev: [0, 1], col: [2, 4], tip: 'Boka 最喜歡 PE，課表上 Tuesday、Thursday 都有 PE' },
+          { q: 'Amy is sad today. Why?（為什麼）', opts: ["It's Wednesday. No art today.", "It's Thursday. No art today.", "It's Wednesday. No PE today."], a: 0, ev: [5, 6], col: [3], tip: "It's Wednesday. → 看 Wednesday 那一欄：math、science、Chinese，沒有 art" },
           { q: "It's Friday today. What's Boka's second subject?", opts: ['music', 'English', 'art'], a: 1, col: [5], tip: 'Friday 那一欄，第 2 堂是 English' },
-          { q: 'Boka 和 Amy 最喜歡的科目，同一天都有的是星期幾？', opts: ['Tuesday', 'Thursday', 'Friday'], a: 1, col: [4], tip: 'Thursday：第 2 堂 art、第 3 堂 PE' }
+          { q: "Boka's favorite subject and Amy's favorite subject are on the same day. What day is it?（同一天）", opts: ['Tuesday', 'Thursday', 'Friday'], a: 1, col: [4], tip: 'Thursday：第 2 堂 art、第 3 堂 PE' }
         ]},
       { kind: '聊天訊息 Chat', skill: 'Compare and Contrast 比較和對比', title: 'Group Chat',
         skillTip: '畫三欄 Kevin｜Amy｜Jello，把每個人的資料寫進去。一樣的打 ○，不一樣的打 △。',
@@ -126,7 +132,7 @@ export const BANK = {
           { q: "What's Jello's favorite subject?", opts: ['science', 'music', 'math'], a: 1, ev: [3], tip: 'Jello: My favorite subject is music.' },
           { q: 'Who likes math?', opts: ['Amy and Kevin', 'Kevin and Jello', 'Amy and Jello'], a: 1, ev: [6, 7], tip: 'Kevin 最後說 Me too! 意思是「我也喜歡 math」' },
           { q: 'Which is TRUE?', opts: ['Jello can sing.', 'Amy and Jello like music.', "Kevin doesn't like math."], a: 1, ev: [2, 3], tip: 'Amy 和 Jello 最喜歡的科目都是 music' },
-          { q: 'Amy 和 Jello 哪裡不一樣？', opts: ['Amy 會唱歌，Jello 不會', '兩個人最喜歡的科目不一樣', 'Amy 喜歡 math'], a: 0, ev: [2, 3], tip: "Amy: I can sing. / Jello: I can't sing." }
+          { q: 'Amy and Jello are different. How?（哪裡不一樣）', opts: ["Amy can sing. Jello can't sing.", 'Amy likes science. Jello likes music.', "Amy likes math. Jello doesn't."], a: 0, ev: [2, 3], tip: "Amy: I can sing. / Jello: I can't sing." }
         ]},
       { kind: '海報 Poster', skill: 'Sequence 排序', title: 'FUN DAY!',
         skillTip: '找時間當線索，在每個活動旁邊標上 1、2、3。還要注意：天氣會改變活動喔！',
@@ -141,7 +147,7 @@ export const BANK = {
           { q: "It's eleven o'clock. What are Kevin and Amy doing?", opts: ["They're flying a kite.", "They're drawing.", "They're eating lunch."], a: 1, ev: [4, 8], tip: '11:00 晴天放風箏、下雨畫畫 → Amy 說 It\'s rainy.' },
           { q: 'Kevin is eating a hamburger. What time is it?', opts: ["It's eleven o'clock.", "It's twelve o'clock.", "It's one o'clock."], a: 1, ev: [5], tip: '12:00 Lunch: hot dogs, hamburgers...' },
           { q: 'Kevin and Amy need fruit for fruit salad. How many apples do they need?', opts: ['two', 'three', 'four'], a: 2, ev: [3], tip: '一個人 two apples，兩個人就是 four' },
-          { t: 'order', q: '把活動依時間排好', items: ['Sing and dance', 'Fruit salad', 'Fly a kite / Draw', 'Lunch'], tip: '9:30 → 10:00 → 11:00 → 12:00' }
+          { t: 'order', q: 'Put them in order.（依時間排好）', items: ['Sing and dance', 'Fruit salad', 'Fly a kite / Draw', 'Lunch'], tip: '9:30 → 10:00 → 11:00 → 12:00' }
         ]},
       { kind: '日記 Diary', skill: 'Visualize 想像', title: "Boka's Diary",
         skillTip: '每讀完一句，就在腦中畫出來：天氣、地點、每個人在做什麼。',
@@ -153,10 +159,10 @@ export const BANK = {
           { k: 'p', s: ['My father?', "He's sleeping!", 'I want PE today!', 'I can run and swim.'] }
         ],
         qs: [
-          { q: "How's the weather?", opts: ['🌬️🥶 windy and cold', '☀️🥵 sunny and hot', '🌧️ rainy'], a: 0, ev: [2], tip: "It's windy and cold." },
-          { q: "Where is Boka's sister? What is she doing?", opts: ['🛋️📖 在客廳看書', '🍳 在廚房煮飯', '🛏️💤 在臥室睡覺'], a: 0, ev: [7, 8], tip: "My sister is in the living room. She's reading." },
+          { q: "How's the weather?", opts: ["It's windy and cold.", "It's sunny and hot.", "It's rainy."], a: 0, ev: [2], tip: "It's windy and cold." },
+          { q: "Where is Boka's sister? What is she doing?", opts: ["She's in the living room. She's reading.", "She's in the kitchen. She's cooking.", "She's in the bedroom. She's sleeping."], a: 0, ev: [7, 8], tip: "My sister is in the living room. She's reading." },
           { q: 'Which is NOT true?', opts: ['Mom is cooking.', "Boka's father is reading.", 'Boka is in the bedroom.'], a: 1, ev: [10], tip: '爸爸在睡覺；在看書的是姊姊' },
-          { q: '跨篇題：Boka 為什麼難過？（翻回第 2 篇課表）', opts: ['星期三沒有 PE', '星期三沒有 art', '今天下雨'], a: 0, ev: [1, 11], tip: "It's Wednesday. 第 2 篇課表的星期三沒有 PE，而 Boka 最喜歡 PE" }
+          { q: 'Look at Passage 2（翻回第 2 篇課表）. Why is Boka sad?（為什麼）', opts: ["It's Wednesday. No PE today.", "It's Wednesday. No art today.", "It's rainy today."], a: 0, ev: [1, 11], tip: "It's Wednesday. 第 2 篇課表的星期三沒有 PE，而 Boka 最喜歡 PE" }
         ]}
     ]
   }
@@ -176,28 +182,30 @@ export const BANK = {
   levels: [
     null,
     { ic: '🔤', zh: '單字', en: 'Words', name: '早餐店補貨', items: [
-      { t: 'mc', q: '早餐店要補貨！這是什麼？', pic: '🥟', opts: ['noodles', 'dumplings', 'sandwiches'], a: 1, tip: 'dumplings 水餃（通常用複數）' },
-      { t: 'mc', q: '這是什麼？', pic: '🍜', opts: ['noodles', 'soup', 'rice'], a: 0, tip: 'noodles 麵' },
-      { t: 'mc', q: '這是什麼？', pic: '🥩', opts: ['pizza', 'steak', 'soup'], a: 1, tip: 'steak 牛排：ea 在這裡念 /eɪ/' },
-      { t: 'mc', q: '這是什麼？', pic: '🍟', opts: ['French fries', 'sandwiches', 'dumplings'], a: 0, tip: 'French fries 薯條' },
-      { t: 'spell', q: '聽聽看，拼出這個食物', pic: '🍕', say: 'pizza', a: 'pizza', tip: 'pi-zza：兩個 z' },
-      { t: 'spell', q: '聽聽看，拼出這個食物', pic: '🥣', say: 'soup', a: 'soup', tip: 'soup：ou 在這裡念 /uː/' },
-      { t: 'spell', q: '聽聽看，拼出這個食物', pic: '🥪', say: 'sandwiches', a: 'sandwiches', tip: 'sandwich 字尾是 ch，複數要加 es' },
-      { t: 'mc', q: '哪個拼法正確？', opts: ['french fries', 'French fries', 'French Fries'], a: 1, tip: 'French 來自國名 France，要大寫；fries 小寫' },
+      { t: 'mc', q: "Kevin has a toothache. He can't eat steak. He'd like some ___.", opts: ['soup', 'pizza', 'French fries'], a: 0, tip: '牙痛不能咬 → soup 湯' },
+      { t: 'mc', q: 'We have ___ with Grandma on Chinese New Year.', opts: ['dumplings', 'French fries', 'steak'], a: 0, tip: '過年和家人吃 dumplings 水餃' },
+      { t: 'mc', q: "I'd like a hamburger and some ___, please.", opts: ['French fries', 'soup', 'rice'], a: 0, tip: '漢堡＋薯條 French fries' },
+      { t: 'mc', q: "It's seven o'clock in the morning. I'm hungry. I ___.", opts: ['have breakfast', 'go to bed', 'go home'], a: 0, tip: '早上肚子餓 → have breakfast' },
+      { t: 'mc', q: 'Bye, teacher! See you! I ___ at four.', opts: ['go home', 'get up', 'have breakfast'], a: 0, tip: '跟老師說再見 → go home 回家' },
+      { t: 'mc', q: 'Good night, Mom! I ___ at ten.', opts: ['go to school', 'go to bed', 'have lunch'], a: 1, tip: 'Good night 晚安 → go to bed' },
+      { t: 'mc', q: 'Math and English! I do my ___ at seven.', opts: ['homework', 'breakfast', 'school'], a: 0, tip: 'do my homework 寫功課' },
+      { t: 'spell', q: '聽聽看，拼出這個食物', say: 'pizza', a: 'pizza', tip: 'pi-zza：兩個 z' },
+      { t: 'spell', q: '聽聽看，拼出這個食物', say: 'sandwiches', a: 'sandwiches', tip: 'sandwich 字尾是 ch，複數要加 es' },
+      { t: 'spell', q: '聽聽看，拼出這個字', say: 'breakfast', a: 'breakfast', tip: 'break ＋ fast：ea 在這裡念 /ɛ/' },
       { t: 'order', q: '幫 Kevin 把一天排好順序', items: ['get up', 'have breakfast', 'go to school', 'have lunch', 'go home', 'do my homework', 'have dinner', 'go to bed'], tip: '早上 → 中午 → 晚上' },
-      { t: 'mc', q: "It's seven o'clock. 看圖選出片語", pic: '🕖🍳', opts: ['have breakfast', 'go to bed', 'go home'], a: 0, tip: 'have breakfast 吃早餐' },
-      { t: 'mc', q: '找出不同類的一個', opts: ['rice', 'soup', 'steak', 'go home'], a: 3, tip: 'go home 是生活作息，其他都是食物' },
-      { t: 'mc', q: 'Where can you have dinner?', pic: '🍽️', opts: ['🍴 restaurant', '📮 post office', '🏦 bank'], a: 0, old: true, tip: 'restaurant 餐廳（5 下地點）' }
+      { t: 'mc', q: 'Where can you have dinner?', opts: ['restaurant', 'post office', 'bank'], a: 0, old: true, tip: 'restaurant 餐廳（5 下地點）' }
     ]},
     { ic: '🔊', zh: '發音', en: 'Phonics', name: '聲音冒險島', items: [
-      { t: 'sort', q: '把字放進正確的籃子（點字可以聽）', bins: ['oi', 'oy'], words: [['coin', 0], ['point', 0], ['voice', 0], ['boy', 1], ['toy', 1], ['enjoy', 1]], tip: 'oi、oy 都念 /ɔɪ/：oi 通常在字中間，oy 通常在字尾' },
-      { t: 'mc', q: '聽聽看，b _ _ 要填什麼？', pic: '👦', say: 'boy', opts: ['oi', 'oy'], a: 1, tip: '在字尾 → oy' },
-      { t: 'mc', q: '聽聽看，c _ _ n 要填什麼？', pic: '🪙', say: 'coin', opts: ['oi', 'oy'], a: 0, tip: '在字中間 → oi' },
-      { t: 'sort', q: '把字放進正確的籃子（點字可以聽）', bins: ['ou', 'ow'], words: [['house', 0], ['mouth', 0], ['cloud', 0], ['cow', 1], ['town', 1], ['brown', 1]], tip: 'ou、ow 都念 /aʊ/' },
+      { t: 'sort', hide: true, q: '只能用聽的！每個字是 /ɔɪ/ 還是 /aʊ/？', say: 'One, coin. Two, boy. Three, house. Four, toy. Five, cow. Six, cloud.', bins: ['/ɔɪ/ (oi, oy)', '/aʊ/ (ou, ow)'], words: [['coin', 0], ['boy', 0], ['house', 1], ['toy', 0], ['cow', 1], ['cloud', 1]], tip: 'coin、boy、toy 是 /ɔɪ/；house、cow、cloud 是 /aʊ/' },
+      { t: 'mc', q: '聽聽看，b _ _ 要填什麼？', say: 'boy', opts: ['oi', 'oy'], a: 1, tip: '在字尾 → oy' },
+      { t: 'mc', q: '聽聽看，c _ _ n 要填什麼？', say: 'coin', opts: ['oi', 'oy'], a: 0, tip: '在字中間 → oi' },
+      { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'house', opts: ['house', 'horse', 'hose'], a: 0, tip: 'house 的 ou 念 /aʊ/；horse 是 or' },
+      { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'cow', opts: ['cow', 'car', 'corn'], a: 0, tip: 'cow 的 ow 念 /aʊ/；car 是 ar、corn 是 or' },
       { t: 'sort', q: 'ow 有兩種念法！聽聽看分一分', bins: ['/aʊ/ 像 cow', '/oʊ/ 像 snow'], words: [['town', 0], ['brown', 0], ['slow', 1], ['bowl', 1]], old: true, tip: '/oʊ/ 的 ow 是 5 上學過的長音 o' },
       { t: 'tap', q: '點出所有 /ɔɪ/ 和 /aʊ/ 的字', say: 'The boy has a toy cow in his house.', sent: 'The boy has a toy cow in his house.', a: ['boy', 'toy', 'cow', 'house'], tip: 'boy、toy 是 /ɔɪ/；cow、house 是 /aʊ/' },
-      { t: 'mc', q: '聽聽看，n _ _ se 要填什麼？', pic: '👩‍⚕️', say: 'nurse', opts: ['er', 'ir', 'ur'], a: 2, old: true, tip: 'nurse 護士：ur（本學期 Unit 1）' },
-      { t: 'mc', q: '聽聽看，f _ _ m 要填什麼？', pic: '🚜', say: 'farm', opts: ['ar', 'or'], a: 0, old: true, tip: 'farm 農場：ar（本學期 Unit 2）' }
+      { t: 'mc', q: '聽聽看，n _ _ se 要填什麼？', say: 'nurse', opts: ['er', 'ir', 'ur'], a: 2, old: true, tip: 'nurse 護士：ur（本學期 Unit 1）' },
+      { t: 'mc', q: '聽聽看，f _ _ m 要填什麼？', say: 'farm', opts: ['ar', 'or'], a: 0, old: true, tip: 'farm 農場：ar（本學期 Unit 2）' },
+      { t: 'read', q: '唸唸看！老師點到你，就大聲唸出來', words: ['coin', 'boy', 'toy', 'house', 'mouth', 'cow', 'town', 'nurse', 'bird', 'her', 'farm', 'corn'], sent: 'The boy has a toy cow in his house.', tip: 'oi、oy 念 /ɔɪ/；ou、ow 念 /aʊ/；er、ir、ur 念 /ɜːr/' }
     ]},
     { ic: '💬', zh: '句子', en: 'Sentences', name: '餐廳點餐', items: [
       { t: 'mc', q: '服務生問：What would you like to eat?', pic: '🧑‍🍳🍽️', opts: ["I'd like some noodles, please.", 'I like noodles.', 'Yes, please.'], a: 0, tip: "I'd like some ＋ 食物, please." },
@@ -239,7 +247,7 @@ export const BANK = {
         qs: [
           { q: "What's wrong with Kevin's grandmother?", opts: ['She has a toothache.', 'She has a cold and a fever.', 'She has a headache.'], a: 1, ev: [2], tip: 'toothache 是妹妹，不是奶奶' },
           { q: "Does Kevin's sister have a stomachache?", opts: ['Yes, she does.', "No, she doesn't. She has a toothache."], a: 1, ev: [3], tip: 'Your sister has a toothache.' },
-          { q: '為什麼媽媽要 Kevin 給妹妹喝湯，而不是吃水餃？', opts: ['她牙痛，喝湯不用咬', '她不喜歡水餃', '湯比較便宜'], a: 0, ev: [3, 6], tip: '把「妹妹牙痛」和「給妹妹喝湯」兩句合起來想' },
+          { q: "Mom says, 'Please give your sister some soup.' Why soup, not dumplings?（為什麼）", opts: ['She has a toothache.', 'She has a fever.', "She doesn't like dumplings."], a: 0, ev: [3, 6], tip: '把「妹妹牙痛」和「給妹妹喝湯」兩句合起來想' },
           { q: 'Kevin is doing his homework at seven. Is Mom at home?', opts: ['Yes, she is.', "No, she's not. She's at the hospital."], a: 1, ev: [9, 1], tip: '媽媽 nine thirty 才回來，七點還在醫院' }
         ]},
       { kind: '菜單 Menu', skill: 'Take Notes 做筆記', title: 'Happy Breakfast Shop',
@@ -254,8 +262,8 @@ export const BANK = {
         ],
         qs: [
           { q: "How much is Amy's breakfast?", opts: ['40 dollars', '60 dollars', '75 dollars'], a: 1, ev: [9, 2, 6], tip: 'sandwiches $40 ＋ soy milk $20 ＝ $60' },
-          { q: '兩個人一共帶了 100 元，夠付嗎？', opts: ['夠，還剩 20 元', '不夠，差 20 元', '剛好 100 元'], a: 1, ev: [9, 11], tip: 'Amy $60 ＋ Kevin noodles $60 ＝ $120，差 20 元' },
-          { q: 'Kevin 為什麼不要熱可可？', opts: ['他牙痛，熱可可很甜', '他不喜歡熱的東西', '他的錢不夠'], a: 0, ev: [13], tip: 'No, thank you. I have a toothache.' },
+          { q: 'Amy and Kevin have 100 dollars. Is it OK?（錢夠嗎）', opts: ['Yes. Their breakfast is 80 dollars.', 'No. Their breakfast is 120 dollars.', 'Yes. Their breakfast is 100 dollars.'], a: 1, ev: [9, 11], tip: 'Amy $60 ＋ Kevin noodles $60 ＝ $120，差 20 元' },
+          { q: "Why doesn't Kevin want hot chocolate?（為什麼）", opts: ['He has a toothache.', 'He has a fever.', 'He has a cold.'], a: 0, ev: [13], tip: 'No, thank you. I have a toothache.' },
           { q: 'Jello gets up at eleven thirty. Can he have breakfast at the shop?', opts: ['Yes, he can.', "No, he can't."], a: 1, ev: [1], tip: '早餐店 11:00 就打烊了' }
         ]},
       { kind: '聊天訊息 Chat', skill: 'Question Words 疑問詞', title: 'Chat with Jello',
@@ -272,9 +280,9 @@ export const BANK = {
           "Jello: At nine o'clock."] }],
         qs: [
           { q: 'How can Jello get to the restaurant?', opts: ['by bike', 'by bus', 'by taxi'], a: 2, ev: [3], tip: 'Amy 猜 By bike?，但 Jello 說 No → by taxi' },
-          { q: '為什麼不能騎腳踏車去？', opts: ['因為下雨', '因為太遠', '因為沒有腳踏車'], a: 0, ev: [3], tip: "It's rainy." },
+          { q: "Why can't they go by bike?（為什麼）", opts: ["It's rainy.", "It's hot.", "It's windy."], a: 0, ev: [3], tip: "It's rainy." },
           { q: 'Who would like some noodles?', opts: ['Jello', "Jello's mother", "Jello's father"], a: 1, ev: [5], tip: 'My mother would like some noodles.' },
-          { q: 'Amy 問 "How can you get there?"，她想知道什麼？', opts: ['地點', '交通方式', '時間'], a: 1, ev: [2], tip: 'How 問「方式」：坐什麼去' }
+          { q: "'___ would like some steak?' 'Jello.'（選出正確的疑問詞）", opts: ['Who', 'Where', 'What time'], a: 0, ev: [5], tip: '答案是「人」Jello → 用 Who 問' }
         ]},
       { kind: '海報 Poster', skill: 'Compare and Contrast 比較和對比', title: 'World Food Restaurant',
         skillTip: '把價錢從低排到高，最便宜、最貴的就一目了然。',
@@ -288,8 +296,8 @@ export const BANK = {
         qs: [
           { q: "It's Monday. Can Yuki have noodles at the restaurant?", opts: ['Yes, she can.', "No, she can't."], a: 1, ev: [6], tip: '星期一公休' },
           { q: 'Mia would like some food from her country. How much is it?', opts: ['80 dollars', '100 dollars', '120 dollars'], a: 1, ev: [8, 2], tip: 'Mia is from India → rice $100' },
-          { q: 'Yuki 國家的食物，比 Mia 國家的食物貴多少？', opts: ['20 元', '40 元', '一樣貴'], a: 0, ev: [1, 2, 9], tip: 'Japan noodles $120 − India rice $100 ＝ $20' },
-          { q: '跨篇題：第 3 篇 Jello 一家點了 steak、French fries、noodles、dumplings，一共多少錢？', opts: ['430 元', '510 元', '560 元'], a: 1, ev: [1, 3, 4], tip: '250 ＋ 60 ＋ 120 ＋ 80 ＝ 510' }
+          { q: "Yuki and Mia would like food from their countries. How much more is Yuki's food?（貴多少）", opts: ['20 dollars', '40 dollars', '120 dollars'], a: 0, ev: [1, 2, 9], tip: 'Japan noodles $120 − India rice $100 ＝ $20' },
+          { q: "Look at Passage 3（翻回第 3 篇）. Jello's family would like steak, French fries, noodles, and dumplings. How much are they?", opts: ['430 dollars', '510 dollars', '560 dollars'], a: 1, ev: [1, 3, 4], tip: '250 ＋ 60 ＋ 120 ＋ 80 ＝ 510' }
         ]},
       { kind: '日記 Diary', skill: 'Story Map 故事地圖', title: "Kevin's Diary",
         skillTip: '用四格整理故事：誰？在哪裡？發生什麼問題？最後怎麼了？',
@@ -304,8 +312,8 @@ export const BANK = {
         qs: [
           { q: 'Does Kevin have breakfast?', opts: ['Yes, he does.', "No, he doesn't."], a: 1, ev: [6], tip: "I can't have breakfast." },
           { q: "What's wrong with Kevin?", opts: ['He has a cold.', 'He has a stomachache.', 'He has a toothache.'], a: 0, ev: [10, 9], tip: '頭痛、流鼻水 → 醫生說 Is it a cold? Yes, it is.' },
-          { q: '故事地圖：Kevin 遇到的「問題」是什麼？', opts: ['他生病了（頭痛、流鼻水）', '他上學遲到', '他找不到書包'], a: 0, ev: [2], tip: 'Problem 就是故事裡發生的麻煩事' },
-          { q: 'Kevin 為什麼這麼早睡？', opts: ['他感冒了，需要休息', '他要早起去上學', '他功課寫完了'], a: 0, ev: [2, 10], tip: '今天是 Sunday，不用上學；他感冒了' }
+          { q: "Story Map: What's Kevin's problem?（問題）", opts: ['He is sick.', 'He is late.', 'He is thirsty.'], a: 0, ev: [2], tip: 'Problem 就是故事裡發生的麻煩事' },
+          { q: 'Why does Kevin go to bed at eight thirty?（為什麼這麼早睡）', opts: ['He has a cold.', "He's happy.", "He's thirsty."], a: 0, ev: [2, 10], tip: '今天是 Sunday，不用上學；他感冒了' }
         ]}
     ]
   }
