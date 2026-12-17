@@ -70,6 +70,15 @@
   @keyframes pulse { 50% { opacity:.55; } }
   .row .bs label input { display:none; }
   .tip { font-size:14px; color:#9a7b62; margin-top:10px; line-height:1.6; }
+  .music { margin:0 0 16px; padding:12px; background:#fff8ec; border-radius:14px; }
+  .music .mt { font-weight:bold; font-size:18px; margin-bottom:8px; }
+  .music .mt span { font-weight:normal; font-size:14px; color:#9a7b62; }
+  .mlist { display:flex; gap:10px; flex-wrap:wrap; }
+  .mlist button { background:#fff; border:3px solid #f0d9b5; border-radius:14px; padding:8px 14px; text-align:center; min-width:110px; }
+  .mlist button b { display:block; font-size:28px; }
+  .mlist button small { display:block; color:#9a7b62; font-size:12px; }
+  .mlist button.sel { border-color:#2bb3a3; background:#e6f7f4; }
+  .mlist button.pv { animation:pulse 1s infinite; }
   .export { background:var(--accent2); color:#fff; border-radius:12px; padding:8px 16px; font-weight:bold; font-size:16px; }
 
   .modal { position:fixed; inset:0; background:rgba(40,25,10,.55); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px; }
@@ -111,9 +120,13 @@
   <div class="tpanel" id="tpanel" hidden>
     <h3>🎙 配音　書名 <input id="titleIn" maxlength="20" placeholder="例：小可可"> <button class="pill" id="titleSave">存書名</button>
       <span style="flex:1"></span><button class="export" id="exportBtn">🎬 下載影片</button></h3>
+    <div class="music">
+      <div class="mt">🎵 背景音樂 <span>（點一下可以試聽，選好的會自動存）</span></div>
+      <div class="mlist" id="mlist"></div>
+    </div>
     <div class="rows" id="rows"></div>
     <div class="tip">
-      每一頁一段錄音。可以直接按「🎙 錄」讓小朋友對著平板念，或按「📁 上傳」選錄音檔（m4a、mp3、wav 都可以）。<br>
+      先讓小朋友選背景音樂。每一頁一段錄音。可以直接按「🎙 錄」讓小朋友對著平板念，或按「📁 上傳」選錄音檔（m4a、mp3、wav 都可以）。<br>
       存檔時會自動剪掉頭尾的空白、把音量調大。影片每一頁會停留到這頁的配音念完。<br>
       「下載影片」會即時播放一遍來錄製，請保持這個分頁在前景，等它播完。
     </div>
@@ -139,6 +152,8 @@ import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gsta
 import { getFirestore, doc, collection, onSnapshot, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { TEACHER_PASSWORD, firebaseConfig, APP_ID } from './config.js';
+import { TRACKS, renderTrack } from './storybook-music.js';
+const DEFAULT_MUSIC = 'musicbox';   // 還沒選音樂的書先用這首
 
 /* ══════════════════════════════════════════════════════════════
    小書清單：圖片放在 storybook/bXX/p1~p5.jpg
@@ -168,8 +183,10 @@ const metaRef = doc(db, ...COL, '_meta');
 const $ = id => document.getElementById(id);
 const audioMeta = {};          // 'b01_p2' -> { n, dur, v }
 let titles = {};               // 'b01' -> '書名'
+let musicSel = {};             // 'b01' -> 'island'
 let teacher = false;
 
+function bookMusic(i) { return musicSel[BOOKS[i].id] || DEFAULT_MUSIC; }
 function bookTitle(i) { const b = BOOKS[i]; return titles[b.id] || b.title || `第 ${i + 1} 本`; }
 function recCount(b) { let c = 0; for (let p = 1; p <= PAGES; p++) if (audioMeta[`${b.id}_p${p}`]) c++; return c; }
 
@@ -182,7 +199,7 @@ function renderShelf() {
     card.className = 'card';
     card.innerHTML = `<div class="cv"><img src="storybook/${b.id}/p1.jpg" alt="">
       <span class="mic ${c === PAGES ? 'full' : ''}">${c === PAGES ? '🎤 完成' : `🎤 ${c}/${PAGES}`}</span></div>
-      <div class="tt">${esc(bookTitle(i))}</div>`;
+      <div class="tt">${esc(bookTitle(i))} <span style="font-size:15px">${(TRACKS.find(t => t.id === bookMusic(i)) || {}).icon || ''}</span></div>`;
     card.onclick = () => openBook(i);
     el.appendChild(card);
     if ((i + 1) % 3 === 0 || i === BOOKS.length - 1) { const s = document.createElement('div'); s.className = 'shelf-board'; el.appendChild(s); }
@@ -494,6 +511,36 @@ async function deleteAudio(key) {
   await batch.commit();
 }
 
+/* ══════════════ 背景音樂 ══════════════ */
+const musicBufs = {};
+function musicBuffer(id) {
+  if (!id || id === 'none') return null;
+  if (musicBufs[id]) return musicBufs[id];
+  const r = renderTrack(id); if (!r) return null;
+  const b = getCtx().createBuffer(2, r.left.length, r.sampleRate);
+  b.copyToChannel(r.left, 0); b.copyToChannel(r.right, 1);
+  return musicBufs[id] = b;
+}
+/* 音樂音量曲線：開頭淡入、小朋友說話時變小聲、最後淡出 */
+const M_LEVEL = .3, M_DUCK = .08;
+function musicEnv(tl) {
+  const pts = [[0, 0], [.8, M_LEVEL]];
+  tl.segs.forEach(sg => {
+    if (!sg.dur) return;
+    pts.push([sg.audioAt - .3, M_LEVEL], [sg.audioAt, M_DUCK], [sg.audioAt + sg.dur, M_DUCK], [sg.audioAt + sg.dur + .6, M_LEVEL]);
+  });
+  pts.push([tl.total - 2.4, M_LEVEL], [tl.total - .1, 0]);
+  return pts.sort((a, b) => a[0] - b[0]);
+}
+function envAt(pts, t) {
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) {
+    const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+    return t1 === t0 ? v1 : v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+  }
+  return pts[pts.length - 1][1];
+}
+
 /* ══════════════ 播放器 ══════════════ */
 const cv = $('stage'), g2 = cv.getContext('2d');
 let cur = null;   // { index, title, imgs[], bufs[], tl }
@@ -526,6 +573,7 @@ async function refreshAudio() {
   const keys = [1, 2, 3, 4, 5].map(p => `${cur.id}_p${p}`);
   cur.bufs = await Promise.all(keys.map(k => loadPageAudio(k).catch(e => { console.warn(k, e); return null; })));
   cur.tl = buildTimeline(cur.bufs.map(b => b ? b.duration : 0));
+  cur.musicId = bookMusic(cur.index); cur.musicBuf = musicBuffer(cur.musicId);
   renderDots();
 }
 
@@ -551,11 +599,22 @@ function schedule(ctx, dest, from, base) {
     else s.start(base + sg.audioAt);
     list.push(s);
   });
+  const mb = cur.musicBuf;
+  if (mb && from < cur.tl.total - .1) {
+    const g = ctx.createGain(), pts = musicEnv(cur.tl);
+    g.gain.setValueAtTime(envAt(pts, from), base + from);
+    pts.forEach(([t, v]) => { if (t > from) g.gain.linearRampToValueAtTime(v, base + t); });
+    g.connect(dest);
+    const s = ctx.createBufferSource(); s.buffer = mb; s.loop = true; s.connect(g);
+    s.start(base + from, from % mb.duration); s.stop(base + cur.tl.total);
+    list.push(s);
+  }
   return list;
 }
 
 async function play(from = tNow) {
   if (!cur) return;
+  stopPreview();
   const ctx = getCtx();
   if (ctx.state !== 'running') await ctx.resume();
   if (from >= cur.tl.total - .05) from = 0;
@@ -631,6 +690,9 @@ function renderTeacherPanel() {
   if (!teacher || !cur) return;
   const b = BOOKS[cur.index];
   $('titleIn').value = titles[b.id] ?? b.title ?? '';
+  const curM = bookMusic(cur.index);
+  $('mlist').innerHTML = TRACKS.map(t => `<button data-m="${t.id}" class="${t.id === curM ? 'sel' : ''}"><b>${t.icon}</b>${t.name}<small>${t.desc}</small></button>`).join('');
+  document.querySelectorAll('#mlist button').forEach(el => el.onclick = () => pickMusic(el.dataset.m, el));
   const el = $('rows'); el.innerHTML = '';
   for (let p = 1; p <= PAGES; p++) {
     const key = `${b.id}_p${p}`, m = audioMeta[key];
@@ -657,10 +719,30 @@ function renderTeacherPanel() {
 $('titleSave').onclick = async () => {
   if (!cur) return;
   const id = BOOKS[cur.index].id, v = $('titleIn').value.trim();
-  try { await setDoc(metaRef, { titles: { ...titles, [id]: v } }, { merge: true }); $('titleSave').textContent = '✔ 已存'; setTimeout(() => $('titleSave').textContent = '存書名', 1200); }
+  try { await setDoc(metaRef, { titles: { [id]: v } }, { merge: true }); $('titleSave').textContent = '✔ 已存'; setTimeout(() => $('titleSave').textContent = '存書名', 1200); }
   catch (e) { alert('存檔失敗：' + e.message); }
 };
 
+let previewSrc = null;
+function stopPreview() { try { previewSrc?.stop(); } catch {} previewSrc = null; document.querySelectorAll('#mlist .pv').forEach(e => e.classList.remove('pv')); }
+async function pickMusic(id, el) {
+  pause(); stopPreview();
+  const bk = BOOKS[cur.index].id;
+  musicSel = { ...musicSel, [bk]: id };
+  cur.musicId = id; cur.musicBuf = musicBuffer(id);
+  document.querySelectorAll('#mlist button').forEach(e => e.classList.toggle('sel', e === el));
+  if (cur.musicBuf) {                                    // 試聽 7 秒
+    const ctx = getCtx(); if (ctx.state !== 'running') await ctx.resume();
+    const g = ctx.createGain(), t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.6, t + .3);
+    g.gain.setValueAtTime(.6, t + 6); g.gain.linearRampToValueAtTime(0, t + 7);
+    g.connect(ctx.destination);
+    previewSrc = ctx.createBufferSource(); previewSrc.buffer = cur.musicBuf; previewSrc.connect(g); previewSrc.start(t); previewSrc.stop(t + 7);
+    el.classList.add('pv'); const me = previewSrc; me.onended = () => { if (previewSrc === me) stopPreview(); };
+  }
+  try { await setDoc(metaRef, { music: { [bk]: id } }, { merge: true }); }
+  catch (e) { alert('音樂選擇沒存到：' + e.message); }
+}
 let listenSrc = null;
 async function listen(k) {
   pause();
@@ -782,6 +864,9 @@ onAuthStateChanged(auth, user => {
     });
     const meta = snap.docs.find(d => d.id === '_meta');
     titles = meta ? (meta.data().titles || {}) : {};
+    const newMusic = meta ? (meta.data().music || {}) : {};
+    if (cur && newMusic[cur.id] !== musicSel[cur.id] && !playing) { musicSel = newMusic; cur.musicId = bookMusic(cur.index); cur.musicBuf = musicBuffer(cur.musicId); }
+    musicSel = newMusic;
     if (!cur) renderShelf();
     else {
       cur.title = bookTitle(cur.index); $('title').innerHTML = `📖 ${esc(cur.title)}`;
