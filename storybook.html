@@ -33,6 +33,7 @@
   .card:hover .cv, .card:active .cv { transform:translateY(-6px) rotate(-1.5deg); }
   .card .tt { margin-top:12px; font-size:20px; font-weight:bold; }
   .card .mic { position:absolute; right:8px; bottom:8px; background:rgba(255,255,255,.92); border-radius:99px; padding:3px 10px; font-size:14px; font-weight:bold; }
+  .card .egg { position:absolute; left:8px; bottom:8px; font-size:22px; }
   .card .mic.full { background:#2bb3a3; color:#fff; }
   .shelf-board { height:14px; background:linear-gradient(#c99a66,#a87843); border-radius:4px; grid-column:1/-1; margin-top:-18px; box-shadow:0 6px 10px rgba(90,60,30,.2); }
 
@@ -69,6 +70,10 @@
   .row .bs .rec.on { animation:pulse 1s infinite; }
   @keyframes pulse { 50% { opacity:.55; } }
   .row .bs label input { display:none; }
+  .row.eggrow { background:#fffbe6; border-color:#ffe08a; }
+  .row .eggph { height:90px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:34px; color:#c9a24a; margin-bottom:6px; }
+  .row .eggph small { font-size:12px; }
+  .row .bs label.photo { background:#ffd23f; border-color:#e6b800; }
   .tip { font-size:14px; color:#9a7b62; margin-top:10px; line-height:1.6; }
   .music { margin:0 0 16px; padding:12px; background:#fff8ec; border-radius:14px; }
   .music .mt { font-weight:bold; font-size:18px; margin-bottom:8px; }
@@ -126,7 +131,7 @@
     </div>
     <div class="rows" id="rows"></div>
     <div class="tip">
-      先讓小朋友選背景音樂。每一頁一段錄音。可以直接按「🎙 錄」讓小朋友對著平板念，或按「📁 上傳」選錄音檔（m4a、mp3、wav 都可以）。<br>
+      先讓小朋友選背景音樂。每一頁一段錄音。最後的「🥚 彩蛋」可以拍小朋友畫的新圖上傳（會自動裁掉桌面），再錄一句話，會接在「完」後面播。可以直接按「🎙 錄」讓小朋友對著平板念，或按「📁 上傳」選錄音檔（m4a、mp3、wav 都可以）。<br>
       存檔時會自動剪掉頭尾的空白、把音量調大。影片每一頁會停留到這頁的配音念完。<br>
       「下載影片」會即時播放一遍來錄製，請保持這個分頁在前景，等它播完。
     </div>
@@ -169,7 +174,9 @@ const BOOKS = [
   { id:'b06', title:'多多玩偶' },
 ];
 const PAGES = 5;
-const PAGE_NAME = ['封面', '第 1 頁', '第 2 頁', '第 3 頁', '封底'];
+const PAGE_NAME = ['封面', '第 1 頁', '第 2 頁', '第 3 頁', '封底', '🥚 彩蛋'];
+const BACK = 4, EGG = 5;           // 封底、片尾彩蛋（彩蛋是老師上傳的小朋友新圖）
+const eggKey = id => `${id}_egg`;
 
 /* ---------- Firebase ---------- */
 const app = initializeApp(firebaseConfig);
@@ -198,7 +205,7 @@ function renderShelf() {
     const card = document.createElement('button');
     card.className = 'card';
     card.innerHTML = `<div class="cv"><img src="storybook/${b.id}/p1.jpg" alt="">
-      <span class="mic ${c === PAGES ? 'full' : ''}">${c === PAGES ? '🎤 完成' : `🎤 ${c}/${PAGES}`}</span></div>
+      ${audioMeta[eggKey(b.id)] ? '<span class="egg">🥚</span>' : ''}<span class="mic ${c === PAGES ? 'full' : ''}">${c === PAGES ? '🎤 完成' : `🎤 ${c}/${PAGES}`}</span></div>
       <div class="tt">${esc(bookTitle(i))} <span style="font-size:15px">${(TRACKS.find(t => t.id === bookMusic(i)) || {}).icon || ''}</span></div>`;
     card.onclick = () => openBook(i);
     el.appendChild(card);
@@ -210,7 +217,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':
 /* ══════════════ 動畫引擎 ══════════════
    全部是 t（秒）的函式，播放和匯出影片共用同一套 */
 const W = 1280, H = 720, CX = W / 2, CY = H / 2;
-const FLIP = 1.0, DROP = 1.3, CLOSE = 1.2, PAD = 0.5, SILENT = 5, MINPAGE = 3.2;
+const FLIP = 1.0, DROP = 1.3, CLOSE = 1.2, EGGT = 1.8, PAD = 0.5, SILENT = 5, MINPAGE = 3.2;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const easeOutBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -238,12 +245,12 @@ function layout(img) {
 }
 
 /* 時間軸：每頁 = 轉場 + 內容（配音長度 + 前後留白） */
-function buildTimeline(durs) {
+function buildTimeline(durs, n) {
   const segs = []; let t = 0;
-  for (let p = 0; p < PAGES; p++) {
-    const trans = p === 0 ? DROP : p === PAGES - 1 ? CLOSE : FLIP;
+  for (let p = 0; p < n; p++) {
+    const trans = p === 0 ? DROP : p === BACK ? CLOSE : p === EGG ? EGGT : FLIP;
     const d = durs[p];
-    const content = d ? Math.max(MINPAGE, d + PAD * 2) : SILENT;
+    const content = d ? Math.max(MINPAGE, d + PAD * 2) : p === BACK && n > EGG ? 3.4 : p === EGG ? 6 : SILENT;
     segs.push({ p, start: t, trans, content, audioAt: t + trans + PAD, dur: d || 0 });
     t += trans + content;
   }
@@ -322,7 +329,9 @@ function drawFrame(ctx, book, tl, t) {
       ctx.translate(-CX, -CY);
       paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h);
       ctx.restore();
-    } else if (sg.p === PAGES - 1) {                         // 闔上書 → 封底
+    } else if (sg.p === EGG) {                               // 彩蛋蛋殼裂開
+      drawEggTransition(ctx, imgs[BACK], img, r, u, local);
+    } else if (sg.p === BACK) {                              // 闔上書 → 封底
       const prev = imgs[sg.p - 1], pr = layout(prev), e = ease(u);
       ctx.save(); ctx.globalAlpha = 1 - e;
       ctx.translate(CX, CY); ctx.scale(1 - .25 * e, 1 - .25 * e); ctx.translate(-CX, -CY);
@@ -363,18 +372,92 @@ function drawFrame(ctx, book, tl, t) {
     const focus = r.spread ? { x: r.x + r.w * .75, y: r.y + r.h * .5 } : { x: CX, y: r.y + r.h * .45 };
     ctx.save();
     const z = camera(ctx, tau, sg.content, focus, r.spread ? .2 : .08);
+    if (sg.p === EGG) { ctx.translate(0, Math.sin(tau * 2.2) * 6); ctx.translate(CX, CY); ctx.rotate(Math.sin(tau * 1.3) * .012); ctx.translate(-CX, -CY); }
     if (r.spread) drawSpreadStatic(ctx, img, r);
     else { paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h); }
     const zone = r.spread ? { x: r.x + r.w / 2, y: r.y, w: r.w / 2, h: r.h } : r;
     sparkles(ctx, sg.p + book.index * 10, tau, zone, .55 + .45 * z);
+    if (sg.p === EGG) sparkles(ctx, 77 + book.index, tau, { x: 40, y: 40, w: W - 80, h: H - 80 }, .9);
     ctx.restore();
 
     if (sg.p === 0) {                                        // 書名牌
       const a = clamp((tau - .3) / .6) * (1 - clamp((tau - (sg.content - .6)) / .5));
       if (a > 0) titleChip(ctx, book.title, a, r);
     }
-    if (sg.p === PAGES - 1) theEnd(ctx, tau, book.index);
+    if (sg.p === BACK) theEnd(ctx, tau, book.index);
+    if (sg.p === EGG) eggBanner(ctx, tau);
   }
+}
+
+/* ---------- 片尾彩蛋 ---------- */
+function eggPath(ctx, cx, cy, rx, ry) {
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const a = i / 60 * Math.PI * 2, k = Math.sin(a) < 0 ? 1.12 : .92;   // 上面尖一點
+    ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry * k);
+  }
+  ctx.closePath();
+}
+function crack(ctx, cx, cy, rx, top) {
+  ctx.beginPath(); ctx.moveTo(cx - rx * 1.4, top ? -2000 : 2000);
+  ctx.lineTo(cx - rx * 1.4, cy);
+  const n = 8;
+  for (let i = 0; i <= n; i++) ctx.lineTo(cx - rx * 1.4 + i * rx * 2.8 / n, cy + (i % 2 ? -22 : 18));
+  ctx.lineTo(cx + rx * 1.4, top ? -2000 : 2000); ctx.closePath();
+}
+function eggShell(ctx, cx, cy, rx, ry) {
+  const g = ctx.createRadialGradient(cx - rx * .35, cy - ry * .4, 10, cx, cy, ry * 1.2);
+  g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2d9a8');
+  eggPath(ctx, cx, cy, rx, ry); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = '#d9a65c'; ctx.stroke();
+  // 彩色點點
+  const dots = [[-.45, -.3, '#ff8fb1'], [.4, -.45, '#7fdcff'], [.1, .1, '#ffd23f'], [-.3, .45, '#a78bfa'], [.5, .35, '#4ecdc4'], [-.05, -.7, '#ff6b6b']];
+  dots.forEach(([x, y, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx + x * rx, cy + y * ry, rx * .12, 0, 7); ctx.fill(); });
+}
+function drawEggTransition(ctx, backImg, img, r, u, local) {
+  const br = layout(backImg);
+  // 封底往下滑走
+  const out = ease(clamp(u / .3));
+  if (out < 1) { ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(0, out * 300); paper(ctx, br); half(ctx, backImg, 'F', br.x, br.y, br.w, br.h); ctx.restore(); }
+  const rx = 150, ry = 190, cx = CX;
+  const drop = easeOutBack(clamp((u - .15) / .3));
+  const cy = CY - (1 - drop) * 700 + 10;
+  const wob = u > .45 && u < .72 ? Math.sin(local * 38) * .12 * (1 - Math.abs((u - .585) / .135)) : 0;
+  const open = ease(clamp((u - .78) / .22));
+  if (open > 0) {                                     // 新圖從蛋裡長出來
+    const sc = .25 + .75 * easeOutBack(open);
+    ctx.save(); ctx.globalAlpha = Math.min(1, open * 2);
+    ctx.translate(CX, CY); ctx.scale(sc, sc); ctx.translate(-CX, -CY);
+    paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h); ctx.restore();
+  }
+  if (u < .15) return;
+  for (const top of [true, false]) {
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(wob);
+    if (open > 0) { ctx.translate((top ? -1 : 1) * open * 520, (top ? -1 : 1) * open * 260); ctx.rotate((top ? -1 : 1) * open * .9); }
+    ctx.globalAlpha = 1 - clamp((open - .6) / .4);
+    ctx.translate(-cx, -cy);
+    crack(ctx, cx, cy, rx, top); ctx.clip();
+    eggShell(ctx, cx, cy, rx, ry);
+    ctx.restore();
+  }
+  const ck = clamp((u - .62) / .14);                  // 裂痕慢慢出現
+  if (ck > 0 && open === 0) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(wob); ctx.translate(-cx, -cy);
+    ctx.beginPath(); const n = Math.ceil(8 * ck);
+    for (let i = 0; i <= n; i++) ctx.lineTo(cx - rx * .95 + i * rx * 1.9 / 8, cy + (i % 2 ? -22 : 18));
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+  }
+}
+function eggBanner(ctx, tau) {
+  const a = clamp(tau / .5);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.translate(170, 90 + Math.sin(tau * 3) * 4); ctx.rotate(-.08);
+  ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6;
+  roundRect(ctx, -130, -48, 260, 96, 48); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#7a4a00'; ctx.font = '50px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥚 彩蛋', 0, 4);
+  ctx.restore();
 }
 
 function titleChip(ctx, text, a, r) {
@@ -432,11 +515,8 @@ async function loadPageAudio(key) {
   const m = audioMeta[key]; if (!m) return null;
   const ck = `${key}@${m.v}`;
   if (bufCache[ck]) return bufCache[ck];
-  const snap = await getDocs(chunkCol(key));
-  const parts = [];
-  snap.forEach(d => { const i = Number(d.id); if (i < m.n) parts[i] = d.data().d; });
-  if (parts.length !== m.n || parts.some(x => x == null)) return null;
-  const bin = atob(parts.join(''));
+  const b64 = await loadChunks(key); if (!b64) return null;
+  const bin = atob(b64);
   const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const buf = await getCtx().decodeAudioData(u8.buffer);
@@ -489,18 +569,67 @@ function toB64(u8) {
   return btoa(s);
 }
 
+async function loadChunks(key) {
+  const m = audioMeta[key]; if (!m) return null;
+  const snap = await getDocs(chunkCol(key));
+  const parts = [];
+  snap.forEach(d => { const i = Number(d.id); if (i < m.n) parts[i] = d.data().d; });
+  if (parts.length !== m.n || parts.some(x => x == null)) return null;
+  return parts.join('');
+}
+const eggCache = {};
+async function loadEggImg(id) {
+  const key = eggKey(id), m = audioMeta[key]; if (!m) return null;
+  const ck = key + '@' + m.v; if (eggCache[ck]) return eggCache[ck];
+  const b64 = await loadChunks(key); if (!b64) return null;
+  return eggCache[ck] = await loadImg('data:image/jpeg;base64,' + b64);
+}
+/* 照片：自動裁掉桌面（找出白紙的範圍），縮到 1400px，轉 JPEG */
+async function prepEggPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await loadImg(url);
+    const sw = 240, sh = Math.round(im.height * sw / im.width);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, sw, sh);
+    const d = g.getImageData(0, 0, sw, sh).data;
+    const isPaper = i => { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return mx > 150 && (mx - mn) < 45; };
+    const rows = new Array(sh).fill(0), cols = new Array(sw).fill(0);
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (isPaper((y * sw + x) * 4)) { rows[y]++; cols[x]++; }
+    const span = (arr, n) => { let a = 0, b = arr.length - 1; while (a < b && arr[a] < n * .3) a++; while (b > a && arr[b] < n * .3) b--; return [a, b]; };
+    let [y0, y1] = span(rows, sw), [x0, x1] = span(cols, sh);
+    let sx = 0, sy = 0, cw = im.width, chh = im.height;
+    if ((x1 - x0) * (y1 - y0) > sw * sh * .2) {
+      const k = im.width / sw, m = 3;
+      sx = Math.max(0, (x0 + m) * k); sy = Math.max(0, (y0 + m) * k);
+      cw = Math.min(im.width - sx, (x1 - x0 - 2 * m) * k); chh = Math.min(im.height - sy, (y1 - y0 - 2 * m) * k);
+    }
+    const sc = Math.min(1, 1400 / Math.max(cw, chh));
+    const o = document.createElement('canvas'); o.width = Math.round(cw * sc); o.height = Math.round(chh * sc);
+    o.getContext('2d').drawImage(im, sx, sy, cw, chh, 0, 0, o.width, o.height);
+    let q = .85, out = o.toDataURL('image/jpeg', q);
+    while (out.length > 1500 * 1024 && q > .4) { q -= .1; out = o.toDataURL('image/jpeg', q); }
+    return out.split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+async function handleEggPhoto(id, file) {
+  busy('處理照片中…');
+  try { const b64 = await prepEggPhoto(file); busy('上傳中…'); await saveChunks(eggKey(id), b64, {}); busy(''); }
+  catch (e) { busy(''); alert('照片沒辦法用：' + (e.message || e)); }
+}
+
 const CHUNK = 700 * 1024;
-async function saveAudio(key, wav, dur) {
-  const b64 = toB64(wav);
+async function saveAudio(key, wav, dur) { return saveChunks(key, toB64(wav), { dur: Math.round(dur * 100) / 100 }); }
+async function saveChunks(key, b64, extra) {
   const n = Math.ceil(b64.length / CHUNK);
-  if (n > 12) throw new Error('錄音太長了（每頁請控制在 1 分鐘內）');
+  if (n > 12) throw new Error('檔案太大了（錄音每頁請控制在 1 分鐘內）');
   const oldN = audioMeta[key]?.n || 0;
   for (let i = 0; i < n; i++) {             // 一塊一塊寫，避免單次請求太大
     await setDoc(doc(chunkCol(key), String(i)), { d: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
   }
   const batch = writeBatch(db);
   for (let i = n; i < oldN; i++) batch.delete(doc(chunkCol(key), String(i)));
-  batch.set(pageRef(key), { n, dur: Math.round(dur * 100) / 100, v: Date.now(), at: serverTimestamp() });
+  batch.set(pageRef(key), { n, ...extra, v: Date.now(), at: serverTimestamp() });
   await batch.commit();
 }
 async function deleteAudio(key) {
@@ -549,7 +678,7 @@ let playing = false, tNow = 0, t0 = 0, sources = [], raf = 0;
 /* canvas 不會自動等字體，要先把要畫的字載進來，注音才會出現 */
 async function loadCanvasFont(text) {
   if (!document.fonts?.load) return;
-  try { await document.fonts.load('48px "Bpmf Huninn"', text + '我的玩具完第本0123456789'); } catch {}
+  try { await document.fonts.load('48px "Bpmf Huninn"', text + '我的玩具完第本彩蛋0123456789'); } catch {}
 }
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 
@@ -561,7 +690,7 @@ async function openBook(i) {
   if (!bg) bg = makeBg();
   g2.drawImage(bg, 0, 0);
   const imgs = await Promise.all([1, 2, 3, 4, 5].map(p => loadImg(`storybook/${b.id}/p${p}.jpg`)));
-  cur = { index: i, id: b.id, title: bookTitle(i), imgs, bufs: [] };
+  cur = { index: i, id: b.id, title: bookTitle(i), base: imgs, imgs, bufs: [] };
   await loadCanvasFont(cur.title);
   await refreshAudio();
   tNow = 0; drawAt(0); $('bigPlay').hidden = false;
@@ -570,9 +699,11 @@ async function openBook(i) {
 }
 async function refreshAudio() {
   if (!cur) return;
-  const keys = [1, 2, 3, 4, 5].map(p => `${cur.id}_p${p}`);
+  const egg = await loadEggImg(cur.id).catch(e => { console.warn('egg', e); return null; });
+  cur.imgs = egg ? [...cur.base, egg] : cur.base;
+  const keys = cur.imgs.map((_, k) => `${cur.id}_p${k + 1}`);
   cur.bufs = await Promise.all(keys.map(k => loadPageAudio(k).catch(e => { console.warn(k, e); return null; })));
-  cur.tl = buildTimeline(cur.bufs.map(b => b ? b.duration : 0));
+  cur.tl = buildTimeline(cur.bufs.map(b => b ? b.duration : 0), cur.imgs.length);
   cur.musicId = bookMusic(cur.index); cur.musicBuf = musicBuffer(cur.musicId);
   renderDots();
 }
@@ -636,7 +767,7 @@ function pause() { if (playing && actx) tNow = actx.currentTime - t0; playing = 
 function stop() { pause(); tNow = 0; }
 function seekPage(k) {
   if (!cur) return;
-  k = clamp(k, 0, PAGES - 1);
+  k = clamp(k, 0, cur.imgs.length - 1);
   const sg = cur.tl.segs[k];
   const t = k === 0 ? 0 : sg.start + 0.001;
   const was = playing; pause(); tNow = t; drawAt(t);
@@ -644,9 +775,10 @@ function seekPage(k) {
 }
 function renderDots() {
   const el = $('dots'); el.innerHTML = '';
-  PAGE_NAME.forEach((n, k) => {
+  cur.imgs.forEach((_, k) => {
+    const n = PAGE_NAME[k];
     const b = document.createElement('button');
-    b.innerHTML = (k === 0 ? '封' : k === PAGES - 1 ? '底' : k) + (cur.bufs[k] ? '' : '<i>🔇</i>');
+    b.innerHTML = (k === 0 ? '封' : k === BACK ? '底' : k === EGG ? '🥚' : k) + (cur.bufs[k] ? '' : '<i>🔇</i>');
     b.title = n; b.onclick = () => seekPage(k);
     el.appendChild(b);
   });
@@ -694,20 +826,32 @@ function renderTeacherPanel() {
   $('mlist').innerHTML = TRACKS.map(t => `<button data-m="${t.id}" class="${t.id === curM ? 'sel' : ''}"><b>${t.icon}</b>${t.name}<small>${t.desc}</small></button>`).join('');
   document.querySelectorAll('#mlist button').forEach(el => el.onclick = () => pickMusic(el.dataset.m, el));
   const el = $('rows'); el.innerHTML = '';
-  for (let p = 1; p <= PAGES; p++) {
+  const eggM = audioMeta[eggKey(b.id)];
+  for (let p = 1; p <= PAGES + 1; p++) {
     const key = `${b.id}_p${p}`, m = audioMeta[key];
-    const row = document.createElement('div'); row.className = 'row'; row.dataset.key = key;
-    row.innerHTML = `<img src="storybook/${b.id}/p${p}.jpg" alt="">
+    const isEgg = p === EGG + 1;
+    const row = document.createElement('div'); row.className = 'row' + (isEgg ? ' eggrow' : ''); row.dataset.key = key;
+    const pic = isEgg ? (cur.imgs[EGG] ? `<img src="${cur.imgs[EGG].src}" alt="">` : '<div class="eggph">🥚<br><small>還沒有彩蛋圖</small></div>')
+                      : `<img src="storybook/${b.id}/p${p}.jpg" alt="">`;
+    const eggBtns = isEgg ? `<label class="photo">📷 ${eggM ? '換圖' : '上傳彩蛋圖'}<input class="ph" type="file" accept="image/*"></label>${eggM ? '<button class="delimg">🗑 圖</button>' : ''}` : '';
+    const canAudio = !isEgg || eggM;
+    row.innerHTML = `${pic}
       <div class="nm">${PAGE_NAME[p - 1]}</div>
-      <div class="st ${m ? 'ok' : ''}">${m ? `✔ 已配音 ${m.dur.toFixed(1)} 秒` : '還沒配音'}</div>
+      <div class="st ${m ? 'ok' : ''}">${m ? `✔ 已配音 ${m.dur.toFixed(1)} 秒` : isEgg && !eggM ? '先上傳圖，再配音' : '還沒配音'}</div>
       <div class="bs">
-        <button class="rec">🎙 錄</button>
-        <label>📁 上傳<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm"></label>
+        ${eggBtns}
+        ${canAudio ? `<button class="rec">🎙 錄</button>
+        <label>📁 上傳<input class="au" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm"></label>` : ''}
         ${m ? '<button class="lis">▶ 聽</button><button class="del">🗑</button>' : ''}
       </div>`;
-    row.querySelector('img').onclick = () => seekPage(p - 1);
-    row.querySelector('.rec').onclick = e => toggleRec(key, p - 1, e.currentTarget);
-    row.querySelector('input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleFile(key, f); };
+    row.querySelector('img')?.addEventListener('click', () => seekPage(p - 1));
+    row.querySelector('.rec')?.addEventListener('click', e => toggleRec(key, p - 1, e.currentTarget));
+    row.querySelector('input.au')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleFile(key, f); });
+    row.querySelector('input.ph')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleEggPhoto(b.id, f); });
+    row.querySelector('.delimg')?.addEventListener('click', async () => {
+      if (!confirm('刪除彩蛋圖？（彩蛋的配音也會一起刪掉）')) return;
+      try { await deleteAudio(eggKey(b.id)); if (m) await deleteAudio(key); } catch (err) { alert('刪除失敗：' + err.message); }
+    });
     row.querySelector('.lis')?.addEventListener('click', () => listen(p - 1));
     row.querySelector('.del')?.addEventListener('click', async () => {
       if (!confirm(`刪除「${PAGE_NAME[p - 1]}」的配音？`)) return;
