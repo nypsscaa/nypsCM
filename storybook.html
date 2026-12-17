@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>📚 一年級小書劇場</title>
+<style>
+  :root { --ink:#3b2f2a; --accent:#ff8a3d; --accent2:#2bb3a3; --paper:#fffaf0; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:'ㄅ源泉注音圓體R','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
+    background:#fdf3df radial-gradient(circle at 20% 10%, #fff8e8 0, #fbe6c2 70%);
+    -webkit-tap-highlight-color:transparent;
+  }
+  button { font:inherit; cursor:pointer; border:none; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; }
+  header h1 { margin:0; font-size:28px; letter-spacing:2px; flex:1; }
+  header h1 small { font-size:15px; color:#9a7b62; letter-spacing:0; margin-left:8px; }
+  .pill { background:#fff; border:2px solid #f0d9b5; border-radius:99px; padding:8px 16px; font-weight:bold; color:#7a5c45; box-shadow:0 3px 0 #f0d9b5; }
+  .pill:active { transform:translateY(2px); box-shadow:0 1px 0 #f0d9b5; }
+  .pill.on { border-color:#2bb3a3; color:#1c8a7d; box-shadow:0 3px 0 #9fdcd4; }
+  .conn { position:fixed; left:50%; top:8px; transform:translateX(-50%); background:#3b2f2a; color:#fff; padding:6px 14px; border-radius:99px; font-size:14px; z-index:300; }
+
+  /* 書架 */
+  .shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:28px; padding:10px 28px 40px; max-width:1200px; margin:auto; }
+  .card { background:none; text-align:center; padding:0; color:inherit; }
+  .card .cv { position:relative; aspect-ratio:3/4; border-radius:6px 14px 14px 6px; overflow:hidden; background:#fff;
+    box-shadow:-6px 0 0 #e2c9a3 inset, 0 10px 22px rgba(90,60,30,.25); transition:transform .2s; }
+  .card .cv img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card:hover .cv, .card:active .cv { transform:translateY(-6px) rotate(-1.5deg); }
+  .card .tt { margin-top:12px; font-size:20px; font-weight:bold; }
+  .card .mic { position:absolute; right:8px; bottom:8px; background:rgba(255,255,255,.92); border-radius:99px; padding:3px 10px; font-size:14px; font-weight:bold; }
+  .card .mic.full { background:#2bb3a3; color:#fff; }
+  .shelf-board { height:14px; background:linear-gradient(#c99a66,#a87843); border-radius:4px; grid-column:1/-1; margin-top:-18px; box-shadow:0 6px 10px rgba(90,60,30,.2); }
+
+  /* 播放器 */
+  .player { max-width:1180px; margin:0 auto; padding:0 16px 30px; }
+  .stage-wrap { position:relative; background:#000; border-radius:18px; overflow:hidden; box-shadow:0 14px 34px rgba(60,40,20,.3); }
+  canvas#stage { display:block; width:100%; height:auto; aspect-ratio:16/9; }
+  .bigplay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.15); }
+  .bigplay span { width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,.95); display:flex; align-items:center; justify-content:center; font-size:52px; padding-left:10px; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  .ctrl { display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .ctrl .btn { background:#fff; border-radius:14px; padding:10px 16px; font-size:22px; box-shadow:0 3px 0 #e8cfa9; }
+  .ctrl .btn:active { transform:translateY(2px); box-shadow:none; }
+  .dots { display:flex; gap:8px; flex:1; justify-content:center; }
+  .dots button { width:46px; height:46px; border-radius:12px; background:#fff; font-weight:bold; font-size:17px; color:#9a7b62; box-shadow:0 3px 0 #e8cfa9; position:relative; }
+  .dots button.cur { background:var(--accent); color:#fff; box-shadow:0 3px 0 #d2661f; }
+  .dots button i { position:absolute; right:-4px; top:-6px; font-style:normal; font-size:13px; }
+  .bar { height:8px; background:#ead8bb; border-radius:99px; margin-top:12px; overflow:hidden; }
+  .bar div { height:100%; width:0; background:var(--accent); }
+
+  /* 老師配音面板 */
+  .tpanel { margin-top:22px; background:#fff; border-radius:18px; padding:18px; box-shadow:0 6px 18px rgba(90,60,30,.12); }
+  .tpanel h3 { margin:0 0 12px; font-size:20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tpanel h3 input { font:inherit; font-size:18px; padding:6px 10px; border:2px solid #f0d9b5; border-radius:10px; width:220px; }
+  .rows { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+  .row { border:2px solid #f3e3c9; border-radius:14px; padding:10px; text-align:center; }
+  .row.cur { border-color:var(--accent); }
+  .row img { height:90px; max-width:100%; object-fit:contain; display:block; margin:0 auto 6px; border-radius:6px; cursor:pointer; }
+  .row .nm { font-weight:bold; }
+  .row .st { font-size:13px; color:#9a7b62; margin:2px 0 8px; min-height:18px; }
+  .row .st.ok { color:#1c8a7d; }
+  .row .bs { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .row .bs button, .row .bs label { background:#fff6e8; border:2px solid #f0d9b5; border-radius:10px; padding:6px 10px; font-size:15px; font-weight:bold; cursor:pointer; }
+  .row .bs .rec { background:#ff5a5a; color:#fff; border-color:#e04040; }
+  .row .bs .rec.on { animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
+  .row .bs label input { display:none; }
+  .tip { font-size:14px; color:#9a7b62; margin-top:10px; line-height:1.6; }
+  .export { background:var(--accent2); color:#fff; border-radius:12px; padding:8px 16px; font-weight:bold; font-size:16px; }
+
+  .modal { position:fixed; inset:0; background:rgba(40,25,10,.55); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px; }
+  .modal .box { background:#fff; border-radius:20px; padding:24px; width:min(420px,100%); text-align:center; }
+  .modal input { font:inherit; font-size:22px; padding:10px; width:100%; border:2px solid #f0d9b5; border-radius:12px; text-align:center; margin:12px 0; }
+  .modal .row2 { display:flex; gap:10px; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="conn" id="conn">連線中…</div>
+
+<header>
+  <button class="pill" id="backBtn" hidden>⬅ 書架</button>
+  <h1 id="title">📚 小書劇場 <small>一年級生活課・我的玩具</small></h1>
+  <button class="pill" id="teacherBtn">🔒 老師</button>
+</header>
+
+<!-- 書架 -->
+<section id="shelfView">
+  <div class="shelf" id="shelf"></div>
+</section>
+
+<!-- 播放器 -->
+<section id="playerView" class="player" hidden>
+  <div class="stage-wrap">
+    <canvas id="stage" width="1280" height="720"></canvas>
+    <div class="bigplay" id="bigPlay"><span>▶</span></div>
+  </div>
+  <div class="bar"><div id="barFill"></div></div>
+  <div class="ctrl">
+    <button class="btn" id="prevBtn" title="上一頁">⏮</button>
+    <button class="btn" id="playBtn" title="播放 / 暫停">▶</button>
+    <button class="btn" id="nextBtn" title="下一頁">⏭</button>
+    <div class="dots" id="dots"></div>
+    <button class="btn" id="fsBtn" title="全螢幕">⛶</button>
+  </div>
+
+  <div class="tpanel" id="tpanel" hidden>
+    <h3>🎙 配音　書名 <input id="titleIn" maxlength="20" placeholder="例：小可可"> <button class="pill" id="titleSave">存書名</button>
+      <span style="flex:1"></span><button class="export" id="exportBtn">🎬 下載影片</button></h3>
+    <div class="rows" id="rows"></div>
+    <div class="tip">
+      每一頁一段錄音。可以直接按「🎙 錄」讓小朋友對著平板念，或按「📁 上傳」選錄音檔（m4a、mp3、wav 都可以）。<br>
+      存檔時會自動剪掉頭尾的空白、把音量調大。影片每一頁會停留到這頁的配音念完。<br>
+      「下載影片」會即時播放一遍來錄製，請保持這個分頁在前景，等它播完。
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="passModal" hidden>
+  <div class="box">
+    <div style="font-size:22px;font-weight:bold">老師密碼</div>
+    <input id="passIn" type="password" autocomplete="off">
+    <div class="row2"><button class="pill" id="passCancel">取消</button><button class="pill on" id="passOk">進入</button></div>
+  </div>
+</div>
+
+<div class="modal" id="busyModal" hidden>
+  <div class="box"><div id="busyText" style="font-size:20px;font-weight:bold">處理中…</div>
+    <div class="row2" style="margin-top:14px"><button class="pill" id="busyCancel" hidden>停止</button></div></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, collection, onSnapshot, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { TEACHER_PASSWORD, firebaseConfig, APP_ID } from './config.js';
+
+/* ══════════════════════════════════════════════════════════════
+   小書清單：圖片放在 storybook/bXX/p1~p5.jpg
+   p1 封面、p2~p4 跨頁（左文右圖）、p5 封底
+   書名可以在老師模式裡改（存在雲端）；這裡是預設值
+   ══════════════════════════════════════════════════════════════ */
+const BOOKS = [
+  { id:'b01', title:'' },
+  { id:'b02', title:'' },
+  { id:'b03', title:'香蕉' },
+  { id:'b04', title:'' },
+  { id:'b05', title:'小可可' },
+  { id:'b06', title:'多多玩偶' },
+];
+const PAGES = 5;
+const PAGE_NAME = ['封面', '第 1 頁', '第 2 頁', '第 3 頁', '封底'];
+
+/* ---------- Firebase ---------- */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const COL = ['artifacts', APP_ID, 'public', 'data', 'storybook'];
+const pageRef = key => doc(db, ...COL, key);
+const chunkCol = key => collection(db, ...COL, key, 'chunks');
+const metaRef = doc(db, ...COL, '_meta');
+
+const $ = id => document.getElementById(id);
+const audioMeta = {};          // 'b01_p2' -> { n, dur, v }
+let titles = {};               // 'b01' -> '書名'
+let teacher = false;
+
+function bookTitle(i) { const b = BOOKS[i]; return titles[b.id] || b.title || `第 ${i + 1} 本`; }
+function recCount(b) { let c = 0; for (let p = 1; p <= PAGES; p++) if (audioMeta[`${b.id}_p${p}`]) c++; return c; }
+
+/* ══════════════ 書架 ══════════════ */
+function renderShelf() {
+  const el = $('shelf'); el.innerHTML = '';
+  BOOKS.forEach((b, i) => {
+    const c = recCount(b);
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.innerHTML = `<div class="cv"><img src="storybook/${b.id}/p1.jpg" alt="">
+      <span class="mic ${c === PAGES ? 'full' : ''}">${c === PAGES ? '🎤 完成' : `🎤 ${c}/${PAGES}`}</span></div>
+      <div class="tt">${esc(bookTitle(i))}</div>`;
+    card.onclick = () => openBook(i);
+    el.appendChild(card);
+    if ((i + 1) % 3 === 0 || i === BOOKS.length - 1) { const s = document.createElement('div'); s.className = 'shelf-board'; el.appendChild(s); }
+  });
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch])); }
+
+/* ══════════════ 動畫引擎 ══════════════
+   全部是 t（秒）的函式，播放和匯出影片共用同一套 */
+const W = 1280, H = 720, CX = W / 2, CY = H / 2;
+const FLIP = 1.0, DROP = 1.3, CLOSE = 1.2, PAD = 0.5, SILENT = 5, MINPAGE = 3.2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+let bg = null;
+function makeBg() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(CX, CY * .8, 100, CX, CY, 820);
+  grd.addColorStop(0, '#fff6e2'); grd.addColorStop(1, '#f2d7a8');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(200,150,90,.13)';
+  for (let y = 18; y < H; y += 36) for (let x = (y / 36 % 2) * 18 + 18; x < W; x += 36) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+  return c;
+}
+
+/* 版面：跨頁塞進 1160×620，單頁高 620 */
+function layout(img) {
+  const spread = img.width > img.height;
+  const maxW = spread ? 1160 : 900, maxH = 620;
+  const s = Math.min(maxW / img.width, maxH / img.height);
+  const w = img.width * s, h = img.height * s;
+  return { x: CX - w / 2, y: CY - h / 2 + 4, w, h, spread };
+}
+
+/* 時間軸：每頁 = 轉場 + 內容（配音長度 + 前後留白） */
+function buildTimeline(durs) {
+  const segs = []; let t = 0;
+  for (let p = 0; p < PAGES; p++) {
+    const trans = p === 0 ? DROP : p === PAGES - 1 ? CLOSE : FLIP;
+    const d = durs[p];
+    const content = d ? Math.max(MINPAGE, d + PAD * 2) : SILENT;
+    segs.push({ p, start: t, trans, content, audioAt: t + trans + PAD, dur: d || 0 });
+    t += trans + content;
+  }
+  return { segs, total: t + 1.6 };   // 最後留一點片尾
+}
+
+function paper(ctx, r, spread) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(80,50,20,.35)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12;
+  ctx.fillStyle = '#fffdf7';
+  ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
+  ctx.restore();
+}
+function spine(ctx, r) {
+  const sx = r.x + r.w / 2;
+  const g = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(70,40,10,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(sx - 40, r.y, 80, r.h);
+}
+/* 畫圖片的左半或右半（half: 'L' / 'R' / 'F' 整張） */
+function half(ctx, img, half, dx, dy, dw, dh) {
+  const iw = img.width, ih = img.height;
+  if (half === 'F') ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+  else ctx.drawImage(img, half === 'L' ? 0 : iw / 2, 0, iw / 2, ih, dx, dy, dw, dh);
+}
+
+function sparkles(ctx, seed, t, r, amt) {
+  if (amt <= 0) return;
+  for (let k = 0; k < 16; k++) {
+    const h1 = hash(seed * 31 + k), h2 = hash(seed * 17 + k * 7.3), h3 = hash(k * 3.7 + seed);
+    const x = r.x + h1 * r.w, y = r.y + h2 * r.h - ((t * 14 + h3 * 60) % 60);
+    const a = Math.max(0, Math.sin(t * (1.6 + h3 * 1.4) + h1 * 9)) * amt;
+    if (a < .05) continue;
+    const s = 5 + h3 * 9;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * .8 + k);
+    ctx.globalAlpha = a; ctx.fillStyle = ['#ffd23f', '#ff8fb1', '#7fdcff', '#ffffff'][k % 4];
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const rr = i % 2 ? s * .38 : s; const an = i * Math.PI / 4; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+
+/* 鏡頭：內容時間 tau 內，先看整頁，再慢慢推近圖畫，最後拉回 */
+function camera(ctx, tau, content, focus, zoom) {
+  const zi = ease(clamp((tau - .9) / 2.6));
+  const zo = ease(clamp((tau - (content - 1.0)) / .9));
+  const z = zi * (1 - zo);
+  const s = 1 + zoom * z;
+  const sway = Math.sin(tau * .7) * .004;
+  ctx.translate(CX, CY); ctx.scale(s, s); ctx.rotate(sway);
+  ctx.translate(-(CX + (focus.x - CX) * z * .55), -(CY + (focus.y - CY) * z * .55));
+  return z;
+}
+
+function drawSpreadStatic(ctx, img, r) {
+  paper(ctx, r, true); half(ctx, img, 'F', r.x, r.y, r.w, r.h); spine(ctx, r);
+}
+
+function drawFrame(ctx, book, tl, t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, 0, 0);
+  const segs = tl.segs;
+  let si = segs.length - 1;
+  for (let i = 0; i < segs.length; i++) if (t < segs[i].start + segs[i].trans + segs[i].content) { si = i; break; }
+  const sg = segs[si], imgs = book.imgs;
+  const local = t - sg.start;
+  const img = imgs[sg.p], r = layout(img);
+
+  if (local < sg.trans) {
+    const u = clamp(local / sg.trans);
+    if (sg.p === 0) {                                        // 封面掉下來
+      const e = easeOutBack(u);
+      ctx.save();
+      ctx.translate(CX, CY + (1 - e) * -620);
+      ctx.rotate((1 - e) * -0.18);
+      ctx.translate(-CX, -CY);
+      paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h);
+      ctx.restore();
+    } else if (sg.p === PAGES - 1) {                         // 闔上書 → 封底
+      const prev = imgs[sg.p - 1], pr = layout(prev), e = ease(u);
+      ctx.save(); ctx.globalAlpha = 1 - e;
+      ctx.translate(CX, CY); ctx.scale(1 - .25 * e, 1 - .25 * e); ctx.translate(-CX, -CY);
+      drawSpreadStatic(ctx, prev, pr); ctx.restore();
+      ctx.save(); ctx.globalAlpha = e;
+      ctx.translate(CX, CY); ctx.scale(.85 + .15 * e, .85 + .15 * e); ctx.rotate((1 - e) * .08); ctx.translate(-CX, -CY);
+      paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h); ctx.restore();
+    } else {                                                 // 翻頁
+      const prev = imgs[sg.p - 1], prevSpread = prev.width > prev.height;
+      const sx = r.x + r.w / 2, hw = r.w / 2;
+      const e = ease(u), c = Math.cos(Math.PI * e);
+      paper(ctx, r);
+      half(ctx, img, 'R', sx, r.y, hw, r.h);                 // 底下露出的新右頁
+      if (prevSpread) half(ctx, prev, 'L', r.x, r.y, hw, r.h); // 還沒被蓋住的舊左頁
+      else { ctx.fillStyle = '#f7ecd8'; ctx.fillRect(r.x, r.y, hw, r.h); }
+      spine(ctx, r);
+      // 新右頁被翻起來時的陰影
+      ctx.fillStyle = `rgba(60,30,0,${.25 * Math.max(0, c)})`; ctx.fillRect(sx, r.y, hw, r.h);
+      const lift = 1 + .05 * Math.sin(Math.PI * e);
+      ctx.save();
+      ctx.translate(sx, CY); ctx.scale(1, lift); ctx.translate(-sx, -CY);
+      ctx.shadowColor = 'rgba(60,30,0,.35)'; ctx.shadowBlur = 24;
+      if (c > 0) {
+        const w = hw * c;
+        ctx.fillStyle = '#fff'; ctx.fillRect(sx, r.y, w, r.h); ctx.shadowBlur = 0;
+        half(ctx, prev, prevSpread ? 'R' : 'F', sx, r.y, w, r.h);
+        ctx.fillStyle = `rgba(0,0,0,${.28 * (1 - c)})`; ctx.fillRect(sx, r.y, w, r.h);
+      } else {
+        const w = hw * -c;
+        ctx.fillStyle = '#fff'; ctx.fillRect(sx - w, r.y, w, r.h); ctx.shadowBlur = 0;
+        half(ctx, img, 'L', sx - w, r.y, w, r.h);
+        ctx.fillStyle = `rgba(0,0,0,${.28 * (1 + c)})`; ctx.fillRect(sx - w, r.y, w, r.h);
+      }
+      ctx.restore();
+    }
+  } else {
+    const tau = local - sg.trans;
+    const focus = r.spread ? { x: r.x + r.w * .75, y: r.y + r.h * .5 } : { x: CX, y: r.y + r.h * .45 };
+    ctx.save();
+    const z = camera(ctx, tau, sg.content, focus, r.spread ? .2 : .08);
+    if (r.spread) drawSpreadStatic(ctx, img, r);
+    else { paper(ctx, r); half(ctx, img, 'F', r.x, r.y, r.w, r.h); }
+    const zone = r.spread ? { x: r.x + r.w / 2, y: r.y, w: r.w / 2, h: r.h } : r;
+    sparkles(ctx, sg.p + book.index * 10, tau, zone, .55 + .45 * z);
+    ctx.restore();
+
+    if (sg.p === 0) {                                        // 書名牌
+      const a = clamp((tau - .3) / .6) * (1 - clamp((tau - (sg.content - .6)) / .5));
+      if (a > 0) titleChip(ctx, book.title, a, r);
+    }
+    if (sg.p === PAGES - 1) theEnd(ctx, tau, book.index);
+  }
+}
+
+function titleChip(ctx, text, a, r) {
+  // 書名牌放在封面左邊的空位，不要蓋到封面上的字
+  ctx.save(); ctx.globalAlpha = a;
+  const cx = r.x / 2, cy = CY + (1 - a) * 20;
+  ctx.translate(cx, cy); ctx.rotate(-.05);
+  ctx.font = 'bold 26px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = 54; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+  while (ctx.measureText(text).width > r.x - 90 && fs > 26) { fs -= 2; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`; }
+  const w = Math.min(r.x - 40, ctx.measureText(text).width + 60), h = fs + 90;
+  ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 6;
+  roundRect(ctx, -w / 2, -h / 2, w, h, 24); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff8a3d'; ctx.font = 'bold 24px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillText('📖 我的玩具', 0, -h / 2 + 30);
+  ctx.fillStyle = '#3b2f2a'; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+  ctx.fillText(text, 0, 14);
+  ctx.restore();
+}
+function theEnd(ctx, tau, seed) {
+  const a = clamp((tau - .6) / .5);
+  if (a <= 0) return;
+  // 彩帶
+  for (let k = 0; k < 60; k++) {
+    const h1 = hash(k * 1.3 + seed), h2 = hash(k * 7.1 + seed), h3 = hash(k * 2.9);
+    const tt = tau - .6;
+    const x = h1 * W + Math.sin(tt * 2 + k) * 30, y = -30 + (tt * (120 + h2 * 160) + h3 * 200) % (H + 60);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tt * 3 + k);
+    ctx.fillStyle = ['#ff6b6b', '#ffd23f', '#4ecdc4', '#a78bfa', '#ff8fb1'][k % 5];
+    ctx.globalAlpha = .9 * a; ctx.fillRect(-6, -3, 12, 6); ctx.restore();
+  }
+  const s = easeOutBack(clamp((tau - .6) / .7));
+  ctx.save(); ctx.translate(W - 210, H - 170); ctx.scale(s, s); ctx.rotate(-.12);
+  ctx.fillStyle = 'rgba(255,90,90,.92)'; ctx.beginPath(); ctx.arc(0, 0, 100, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 86, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 92px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('完', 0, 6);
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/* ══════════════ 錄音資料（WAV 16kHz 單聲道，分塊存 Firestore） ══════════════ */
+let actx = null;
+function getCtx() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  return actx;
+}
+const bufCache = {};   // key@v -> AudioBuffer
+
+async function loadPageAudio(key) {
+  const m = audioMeta[key]; if (!m) return null;
+  const ck = `${key}@${m.v}`;
+  if (bufCache[ck]) return bufCache[ck];
+  const snap = await getDocs(chunkCol(key));
+  const parts = [];
+  snap.forEach(d => { const i = Number(d.id); if (i < m.n) parts[i] = d.data().d; });
+  if (parts.length !== m.n || parts.some(x => x == null)) return null;
+  const bin = atob(parts.join(''));
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const buf = await getCtx().decodeAudioData(u8.buffer);
+  bufCache[ck] = buf;
+  return buf;
+}
+
+async function processAudio(arrayBuf) {
+  const ctx = getCtx();
+  const src = await ctx.decodeAudioData(arrayBuf);
+  const SR = 16000;
+  const len = Math.max(1, Math.ceil(src.duration * SR));
+  const off = new OfflineAudioContext(1, len, SR);
+  const n = off.createBufferSource(); n.buffer = src; n.connect(off.destination); n.start();
+  const out = await off.startRendering();
+  let d = out.getChannelData(0);
+  // 去掉頭尾空白（用 20ms 視窗的音量判斷）
+  const win = 320; let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak < 0.003) throw new Error('錄音幾乎沒有聲音');
+  const th = Math.max(0.012, peak * 0.06);
+  const loud = i => { let m = 0; for (let j = i; j < Math.min(d.length, i + win); j++) m = Math.max(m, Math.abs(d[j])); return m > th; };
+  let a = 0, b = d.length;
+  while (a < d.length && !loud(a)) a += win;
+  while (b > a && !loud(Math.max(0, b - win))) b -= win;
+  a = Math.max(0, a - SR * 0.15); b = Math.min(d.length, b + SR * 0.25);
+  d = d.slice(a, b);
+  // 音量拉到 0.9
+  const g = 0.9 / peak;
+  const pcm = new Int16Array(d.length);
+  for (let i = 0; i < d.length; i++) pcm[i] = Math.max(-32767, Math.min(32767, d[i] * g * 32767));
+  // 淡入淡出 15ms 避免爆音
+  const f = Math.min(240, pcm.length >> 1);
+  for (let i = 0; i < f; i++) { pcm[i] = pcm[i] * i / f; pcm[pcm.length - 1 - i] = pcm[pcm.length - 1 - i] * i / f; }
+  return { wav: wavBytes(pcm, SR), dur: pcm.length / SR };
+}
+function wavBytes(pcm, sr) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data');
+  v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Uint8Array(buf);
+}
+function toB64(u8) {
+  let s = ''; const CH = 0x8000;
+  for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+  return btoa(s);
+}
+
+const CHUNK = 700 * 1024;
+async function saveAudio(key, wav, dur) {
+  const b64 = toB64(wav);
+  const n = Math.ceil(b64.length / CHUNK);
+  if (n > 12) throw new Error('錄音太長了（每頁請控制在 1 分鐘內）');
+  const oldN = audioMeta[key]?.n || 0;
+  for (let i = 0; i < n; i++) {             // 一塊一塊寫，避免單次請求太大
+    await setDoc(doc(chunkCol(key), String(i)), { d: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
+  }
+  const batch = writeBatch(db);
+  for (let i = n; i < oldN; i++) batch.delete(doc(chunkCol(key), String(i)));
+  batch.set(pageRef(key), { n, dur: Math.round(dur * 100) / 100, v: Date.now(), at: serverTimestamp() });
+  await batch.commit();
+}
+async function deleteAudio(key) {
+  const oldN = audioMeta[key]?.n || 0;
+  const batch = writeBatch(db);
+  for (let i = 0; i < oldN; i++) batch.delete(doc(chunkCol(key), String(i)));
+  batch.delete(pageRef(key));
+  await batch.commit();
+}
+
+/* ══════════════ 播放器 ══════════════ */
+const cv = $('stage'), g2 = cv.getContext('2d');
+let cur = null;   // { index, title, imgs[], bufs[], tl }
+let playing = false, tNow = 0, t0 = 0, sources = [], raf = 0;
+
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+async function openBook(i) {
+  stop();
+  const b = BOOKS[i];
+  $('shelfView').hidden = true; $('playerView').hidden = false; $('backBtn').hidden = false;
+  $('title').innerHTML = `📖 ${esc(bookTitle(i))}`;
+  if (!bg) bg = makeBg();
+  g2.drawImage(bg, 0, 0);
+  const imgs = await Promise.all([1, 2, 3, 4, 5].map(p => loadImg(`storybook/${b.id}/p${p}.jpg`)));
+  cur = { index: i, id: b.id, title: bookTitle(i), imgs, bufs: [] };
+  await refreshAudio();
+  tNow = 0; drawAt(0); $('bigPlay').hidden = false;
+  renderTeacherPanel();
+  window.scrollTo(0, 0);
+}
+async function refreshAudio() {
+  if (!cur) return;
+  const keys = [1, 2, 3, 4, 5].map(p => `${cur.id}_p${p}`);
+  cur.bufs = await Promise.all(keys.map(k => loadPageAudio(k).catch(e => { console.warn(k, e); return null; })));
+  cur.tl = buildTimeline(cur.bufs.map(b => b ? b.duration : 0));
+  renderDots();
+}
+
+function drawAt(t) {
+  drawFrame(g2, cur, cur.tl, t);
+  $('barFill').style.width = (100 * Math.min(1, t / cur.tl.total)) + '%';
+  const pi = pageAt(t);
+  document.querySelectorAll('#dots button').forEach((d, k) => d.classList.toggle('cur', k === pi));
+  document.querySelectorAll('#rows .row').forEach((d, k) => d.classList.toggle('cur', k === pi));
+}
+function pageAt(t) {
+  const s = cur.tl.segs; for (let i = 0; i < s.length; i++) if (t < s[i].start + s[i].trans + s[i].content) return i; return s.length - 1;
+}
+
+function schedule(ctx, dest, from, base) {
+  const list = [];
+  cur.tl.segs.forEach((sg, k) => {
+    const buf = cur.bufs[k]; if (!buf) return;
+    const end = sg.audioAt + buf.duration;
+    if (end <= from) return;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(dest);
+    if (from > sg.audioAt) s.start(base + from, from - sg.audioAt);
+    else s.start(base + sg.audioAt);
+    list.push(s);
+  });
+  return list;
+}
+
+async function play(from = tNow) {
+  if (!cur) return;
+  const ctx = getCtx();
+  if (ctx.state !== 'running') await ctx.resume();
+  if (from >= cur.tl.total - .05) from = 0;
+  stopSources();
+  t0 = ctx.currentTime - from;
+  sources = schedule(ctx, ctx.destination, from, t0);
+  playing = true; $('playBtn').textContent = '⏸'; $('bigPlay').hidden = true;
+  cancelAnimationFrame(raf);
+  const loop = () => {
+    if (!playing) return;
+    tNow = ctx.currentTime - t0;
+    if (tNow >= cur.tl.total) { tNow = cur.tl.total; drawAt(tNow); pause(); $('bigPlay').hidden = false; return; }
+    drawAt(tNow); raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopSources() { sources.forEach(s => { try { s.stop(); } catch {} }); sources = []; }
+function pause() { if (playing && actx) tNow = actx.currentTime - t0; playing = false; stopSources(); cancelAnimationFrame(raf); $('playBtn').textContent = '▶'; }
+function stop() { pause(); tNow = 0; }
+function seekPage(k) {
+  if (!cur) return;
+  k = clamp(k, 0, PAGES - 1);
+  const sg = cur.tl.segs[k];
+  const t = k === 0 ? 0 : sg.start + 0.001;
+  const was = playing; pause(); tNow = t; drawAt(t);
+  if (was) play(t);
+}
+function renderDots() {
+  const el = $('dots'); el.innerHTML = '';
+  PAGE_NAME.forEach((n, k) => {
+    const b = document.createElement('button');
+    b.innerHTML = (k === 0 ? '封' : k === PAGES - 1 ? '底' : k) + (cur.bufs[k] ? '' : '<i>🔇</i>');
+    b.title = n; b.onclick = () => seekPage(k);
+    el.appendChild(b);
+  });
+}
+
+$('playBtn').onclick = () => playing ? pause() : play();
+$('bigPlay').onclick = () => play();
+cv.onclick = () => playing ? pause() : play();
+$('prevBtn').onclick = () => seekPage(pageAt(tNow) - 1);
+$('nextBtn').onclick = () => seekPage(pageAt(tNow) + 1);
+$('fsBtn').onclick = () => {
+  const el = document.querySelector('.stage-wrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+  else if (cv.webkitEnterFullscreen) cv.webkitEnterFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+};
+$('backBtn').onclick = () => {
+  stop(); stopRec(true); cur = null;
+  $('playerView').hidden = true; $('shelfView').hidden = false; $('backBtn').hidden = true;
+  $('title').innerHTML = '📚 小書劇場 <small>一年級生活課・我的玩具</small>';
+  renderShelf();
+};
+
+/* ══════════════ 老師：配音面板 ══════════════ */
+$('teacherBtn').onclick = () => {
+  if (teacher) { teacher = false; $('teacherBtn').textContent = '🔒 老師'; $('teacherBtn').classList.remove('on'); renderTeacherPanel(); return; }
+  $('passModal').hidden = false; $('passIn').value = ''; setTimeout(() => $('passIn').focus(), 50);
+};
+$('passCancel').onclick = () => $('passModal').hidden = true;
+$('passIn').onkeydown = e => { if (e.key === 'Enter') $('passOk').click(); };
+$('passOk').onclick = () => {
+  if ($('passIn').value.trim() !== TEACHER_PASSWORD) { $('passIn').value = ''; $('passIn').placeholder = '密碼不對，再試一次'; return; }
+  teacher = true; $('passModal').hidden = true;
+  $('teacherBtn').textContent = '🔓 老師模式'; $('teacherBtn').classList.add('on');
+  renderTeacherPanel();
+};
+
+function renderTeacherPanel() {
+  $('tpanel').hidden = !(teacher && cur);
+  if (!teacher || !cur) return;
+  const b = BOOKS[cur.index];
+  $('titleIn').value = titles[b.id] ?? b.title ?? '';
+  const el = $('rows'); el.innerHTML = '';
+  for (let p = 1; p <= PAGES; p++) {
+    const key = `${b.id}_p${p}`, m = audioMeta[key];
+    const row = document.createElement('div'); row.className = 'row'; row.dataset.key = key;
+    row.innerHTML = `<img src="storybook/${b.id}/p${p}.jpg" alt="">
+      <div class="nm">${PAGE_NAME[p - 1]}</div>
+      <div class="st ${m ? 'ok' : ''}">${m ? `✔ 已配音 ${m.dur.toFixed(1)} 秒` : '還沒配音'}</div>
+      <div class="bs">
+        <button class="rec">🎙 錄</button>
+        <label>📁 上傳<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm"></label>
+        ${m ? '<button class="lis">▶ 聽</button><button class="del">🗑</button>' : ''}
+      </div>`;
+    row.querySelector('img').onclick = () => seekPage(p - 1);
+    row.querySelector('.rec').onclick = e => toggleRec(key, p - 1, e.currentTarget);
+    row.querySelector('input').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleFile(key, f); };
+    row.querySelector('.lis')?.addEventListener('click', () => listen(p - 1));
+    row.querySelector('.del')?.addEventListener('click', async () => {
+      if (!confirm(`刪除「${PAGE_NAME[p - 1]}」的配音？`)) return;
+      try { await deleteAudio(key); } catch (err) { alert('刪除失敗：' + err.message); }
+    });
+    el.appendChild(row);
+  }
+}
+$('titleSave').onclick = async () => {
+  if (!cur) return;
+  const id = BOOKS[cur.index].id, v = $('titleIn').value.trim();
+  try { await setDoc(metaRef, { titles: { ...titles, [id]: v } }, { merge: true }); $('titleSave').textContent = '✔ 已存'; setTimeout(() => $('titleSave').textContent = '存書名', 1200); }
+  catch (e) { alert('存檔失敗：' + e.message); }
+};
+
+let listenSrc = null;
+async function listen(k) {
+  pause();
+  const buf = cur.bufs[k]; if (!buf) return;
+  const ctx = getCtx(); if (ctx.state !== 'running') await ctx.resume();
+  try { listenSrc?.stop(); } catch {}
+  listenSrc = ctx.createBufferSource(); listenSrc.buffer = buf; listenSrc.connect(ctx.destination); listenSrc.start();
+}
+
+function busy(text, cancel) { $('busyModal').hidden = !text; $('busyText').textContent = text || ''; $('busyCancel').hidden = !cancel; $('busyCancel').onclick = cancel || null; }
+
+async function handleFile(key, file) {
+  busy('處理錄音中…');
+  try {
+    const { wav, dur } = await processAudio(await file.arrayBuffer());
+    busy('上傳中…');
+    await saveAudio(key, wav, dur);
+    busy('');
+  } catch (e) { busy(''); alert('這個檔案沒辦法用：' + (e.message || e) + '\n（iPad 上建議用 m4a 或 mp3）'); }
+}
+
+/* 直接用平板錄音 */
+let rec = null;   // { mr, stream, chunks, key, btn, timer }
+function pickMime() {
+  for (const m of ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', ''])
+    try { if (!m || MediaRecorder.isTypeSupported(m)) return m; } catch {}
+  return '';
+}
+async function toggleRec(key, k, btn) {
+  if (rec) { const same = rec.key === key; stopRec(); if (same) return; }
+  if (!window.MediaRecorder) { alert('這台裝置的瀏覽器不能錄音，請改用「上傳」'); return; }
+  pause(); seekPage(k);
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { alert('沒有拿到麥克風權限，請在瀏覽器設定允許麥克風'); return; }
+  const mime = pickMime();
+  const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const start = Date.now();
+  rec = { mr, stream, chunks, key, btn, cancelled: false };
+  rec.timer = setInterval(() => { btn.textContent = `⏹ ${((Date.now() - start) / 1000).toFixed(0)} 秒`; if (Date.now() - start > 60000) stopRec(); }, 250);
+  btn.classList.add('on'); btn.textContent = '⏹ 0 秒';
+  mr.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    if (mr._cancelled || !chunks.length) return;
+    const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/mp4' });
+    await handleFile(key, blob);
+  };
+  mr.start(250);
+}
+function stopRec(cancel = false) {
+  if (!rec) return;
+  clearInterval(rec.timer);
+  rec.btn.classList.remove('on'); rec.btn.textContent = '🎙 錄';
+  rec.mr._cancelled = cancel;
+  try { rec.mr.stop(); } catch {}
+  rec = null;
+}
+
+/* 匯出影片：即時播一遍，用 MediaRecorder 錄 canvas + 聲音 */
+$('exportBtn').onclick = async () => {
+  if (!cur) return;
+  if (!cv.captureStream || !window.MediaRecorder) { alert('這個瀏覽器不支援匯出影片，請用電腦的 Chrome 或 Edge'); return; }
+  pause();
+  const ctx = getCtx(); if (ctx.state !== 'running') await ctx.resume();
+  const dest = ctx.createMediaStreamDestination();
+  const vStream = cv.captureStream(30);
+  const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  let mime = '';
+  for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'])
+    if (MediaRecorder.isTypeSupported(m)) { mime = m; break; }
+  const mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
+  const chunks = []; let cancelled = false;
+  mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => mr.onstop = r);
+  const total = cur.tl.total;
+  const base = ctx.currentTime + 0.25;
+  const srcs = schedule(ctx, dest, 0, base);
+  const mon = schedule(ctx, ctx.destination, 0, base);   // 一邊錄一邊也聽得到
+  drawAt(0);
+  mr.start(500);
+  busy('🎬 錄製中… 0%', () => { cancelled = true; });
+  await new Promise(res => {
+    const loop = () => {
+      const t = ctx.currentTime - base;
+      if (cancelled || t >= total) return res();
+      drawAt(Math.max(0, t));
+      $('busyText').textContent = `🎬 錄製中… ${Math.floor(100 * clamp(t / total))}%（請不要切換分頁）`;
+      requestAnimationFrame(loop);
+    };
+    loop();
+  });
+  [...srcs, ...mon].forEach(s => { try { s.stop(); } catch {} });
+  mr.stop(); await done;
+  vStream.getTracks().forEach(t => t.stop());
+  busy('');
+  if (cancelled) return;
+  const blob = new Blob(chunks, { type: mime.split(';')[0] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `小書_${bookTitle(cur.index)}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+
+/* ══════════════ 連線 ══════════════ */
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  $('conn').hidden = true;
+  onSnapshot(collection(db, ...COL), snap => {
+    let changedCur = false;
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id;
+      if (id === '_meta') return;
+      if (ch.type === 'removed') delete audioMeta[id];
+      else audioMeta[id] = ch.doc.data();
+      if (cur && id.startsWith(cur.id + '_')) changedCur = true;
+    });
+    const meta = snap.docs.find(d => d.id === '_meta');
+    titles = meta ? (meta.data().titles || {}) : {};
+    if (!cur) renderShelf();
+    else {
+      cur.title = bookTitle(cur.index); $('title').innerHTML = `📖 ${esc(cur.title)}`;
+      renderTeacherPanel();
+      if (changedCur) refreshAudio().then(() => { if (!playing) { tNow = Math.min(tNow, cur.tl.total); drawAt(tNow); } });
+    }
+  }, err => { $('conn').hidden = false; $('conn').textContent = '讀取失敗：' + err.code; });
+});
+signInAnonymously(auth).catch(err => { $('conn').textContent = '連線失敗，請檢查網路後重新整理（' + err.code + '）'; });
+renderShelf();
+</script>
+</body>
+</html>
