@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>🎮 小書遊戲</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bpmf-huninn@5/index.css">
 <style>
-  * { box-sizing:border-box; }
+  * { box-sizing:border-box; font-synthesis:none; }
   [hidden] { display:none !important; }
   html, body { margin:0; height:100%; overflow:hidden; }
   body { color:#3b2f2a; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
-    font-family:'ㄅ源泉注音圓體R','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
+    font-family:'Bpmf Huninn','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
     background:#fdf3df radial-gradient(circle at 30% 10%, #fff8e8 0, #fbe6c2 75%); }
   button { font:inherit; cursor:pointer; border:none; }
   .top { height:11vh; display:flex; align-items:center; gap:1.5vw; padding:0 2.5vw; }
@@ -41,7 +42,7 @@
   .card:active { transform:scale(.97); }
   .card.used { opacity:.15; pointer-events:none; }
   .actions { display:flex; gap:2vw; justify-content:center; margin-top:auto; padding-top:2vh; }
-  .big { font-size:3.6vh; font-weight:bold; padding:1.8vh 4vw; border-radius:99px; color:#fff; background:#ff8a3d; box-shadow:0 .9vh 0 #d2661f; }
+  .big { white-space:nowrap; font-size:3.6vh; font-weight:bold; padding:1.8vh 4vw; border-radius:99px; color:#fff; background:#ff8a3d; box-shadow:0 .9vh 0 #d2661f; }
   .big.teal { background:#2bb3a3; box-shadow:0 .9vh 0 #1c8a7d; }
   .big.gray { background:#b9a58e; box-shadow:0 .9vh 0 #8f7c66; }
   .big:active { transform:translateY(.7vh); box-shadow:0 .2vh 0 rgba(0,0,0,.2); }
@@ -104,7 +105,7 @@
   <div id="guess" hidden style="display:flex;flex-direction:column;height:100%">
     <div class="gtop">
       <button class="speaker" id="gPlay">🔊</button>
-      <div><div class="q" id="gQ">聽聽看，這是哪一本書？</div><div class="score" id="gScore"></div></div>
+      <div><div class="q" id="gQ">是哪一本書？</div><div class="score" id="gScore"></div></div>
       <button class="big teal" id="gNext" style="margin-left:auto">下一題 ▶</button>
     </div>
     <div class="covers" id="covers"></div>
@@ -270,7 +271,7 @@ function newGuess() {
   const pool2 = pool.filter(k => !k.startsWith(last));
   gAns = shuffle(pool2.length ? pool2 : pool)[0];
   gHistory.push(gAns); gDone = false; gCount++;
-  $('gQ').textContent = `第 ${gCount} 題：聽聽看，這是哪一本書？`;
+  $('gQ').textContent = `第 ${gCount} 題：是哪一本書？`;
   $('gScore').textContent = gCount > 1 ? `已答對 ${gRight} 題` : '';
   $('covers').innerHTML = BOOKS.map((b, i) => `<button class="cov" data-b="${b.id}"><img src="${img(b.id, 1)}"><div class="t">${bookTitle(i)}</div></button>`).join('');
   let tries = 0;

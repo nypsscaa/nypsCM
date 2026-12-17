@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>📚 一年級小書劇場</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bpmf-huninn@5/index.css">
 <style>
   :root { --ink:#3b2f2a; --accent:#ff8a3d; --accent2:#2bb3a3; --paper:#fffaf0; }
-  * { box-sizing:border-box; }
+  * { box-sizing:border-box; font-synthesis:none; }
   [hidden] { display:none !important; }
   body {
     margin:0; min-height:100vh; color:var(--ink);
-    font-family:'ㄅ源泉注音圓體R','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
+    font-family:'Bpmf Huninn','PingFang TC','微軟正黑體','Microsoft JhengHei',sans-serif;
     background:#fdf3df radial-gradient(circle at 20% 10%, #fff8e8 0, #fbe6c2 70%);
     -webkit-tap-highlight-color:transparent;
   }
@@ -364,16 +365,16 @@ function titleChip(ctx, text, a, r) {
   ctx.save(); ctx.globalAlpha = a;
   const cx = r.x / 2, cy = CY + (1 - a) * 20;
   ctx.translate(cx, cy); ctx.rotate(-.05);
-  ctx.font = 'bold 26px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.font = '26px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let fs = 54; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;
-  while (ctx.measureText(text).width > r.x - 90 && fs > 26) { fs -= 2; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`; }
+  let fs = 54; ctx.font = `${fs}px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif`;
+  while (ctx.measureText(text).width > r.x - 90 && fs > 26) { fs -= 2; ctx.font = `${fs}px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif`; }
   const w = Math.min(r.x - 40, ctx.measureText(text).width + 60), h = fs + 90;
   ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 6;
   roundRect(ctx, -w / 2, -h / 2, w, h, 24); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ff8a3d'; ctx.font = 'bold 24px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillStyle = '#ff8a3d'; ctx.font = '30px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif';
   ctx.fillText('📖 我的玩具', 0, -h / 2 + 30);
-  ctx.fillStyle = '#3b2f2a'; ctx.font = `bold ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+  ctx.fillStyle = '#3b2f2a'; ctx.font = `${fs}px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif`;
   ctx.fillText(text, 0, 14);
   ctx.restore();
 }
@@ -393,7 +394,7 @@ function theEnd(ctx, tau, seed) {
   ctx.save(); ctx.translate(W - 210, H - 170); ctx.scale(s, s); ctx.rotate(-.12);
   ctx.fillStyle = 'rgba(255,90,90,.92)'; ctx.beginPath(); ctx.arc(0, 0, 100, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 86, 0, 7); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 92px "PingFang TC","Microsoft JhengHei",sans-serif';
+  ctx.fillStyle = '#fff'; ctx.font = '92px "Bpmf Huninn","PingFang TC","Microsoft JhengHei",sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('完', 0, 6);
   ctx.restore();
 }
@@ -498,6 +499,11 @@ const cv = $('stage'), g2 = cv.getContext('2d');
 let cur = null;   // { index, title, imgs[], bufs[], tl }
 let playing = false, tNow = 0, t0 = 0, sources = [], raf = 0;
 
+/* canvas 不會自動等字體，要先把要畫的字載進來，注音才會出現 */
+async function loadCanvasFont(text) {
+  if (!document.fonts?.load) return;
+  try { await document.fonts.load('48px "Bpmf Huninn"', text + '我的玩具完第本0123456789'); } catch {}
+}
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 
 async function openBook(i) {
@@ -509,6 +515,7 @@ async function openBook(i) {
   g2.drawImage(bg, 0, 0);
   const imgs = await Promise.all([1, 2, 3, 4, 5].map(p => loadImg(`storybook/${b.id}/p${p}.jpg`)));
   cur = { index: i, id: b.id, title: bookTitle(i), imgs, bufs: [] };
+  await loadCanvasFont(cur.title);
   await refreshAudio();
   tNow = 0; drawAt(0); $('bigPlay').hidden = false;
   renderTeacherPanel();
@@ -778,6 +785,7 @@ onAuthStateChanged(auth, user => {
     if (!cur) renderShelf();
     else {
       cur.title = bookTitle(cur.index); $('title').innerHTML = `📖 ${esc(cur.title)}`;
+      loadCanvasFont(cur.title).then(() => { if (cur && !playing) drawAt(tNow); });
       renderTeacherPanel();
       if (changedCur) refreshAudio().then(() => { if (!playing) { tNow = Math.min(tNow, cur.tl.total); drawAt(tNow); } });
     }
