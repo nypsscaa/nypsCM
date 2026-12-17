@@ -7,6 +7,7 @@
      routine.html      My Daily Routine 單字複習（6 年級）
      subject.html      My Favorite Subject 科目與所有格（5 年級）
      phonics.html      發音大亂鬥（5、6 年級）
+     review.html       段考複習大冒險（5、6 年級，題目在 review-data.js）
      gacha.html        獎品扭蛋機（庫存存在雲端，只用到密碼）
      storybook.html    一年級小書劇場（圖片在 storybook/ 資料夾，配音存雲端，只用到密碼）
    （簡報評量、餐廳點餐、天氣時光機、賴床大作戰已移到 _backup 資料夾，沒有上線）
