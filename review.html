@@ -120,6 +120,15 @@ a.link{display:inline-block}
 .go{position:sticky;bottom:0;margin-top:16px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .go .t{flex:1;font-size:18px;min-width:180px}
 .write{width:100%;font-size:28px;font-family:var(--en);font-weight:700;padding:14px;border:3px solid var(--accent);border-radius:16px;min-height:130px;-webkit-user-select:text;user-select:text;resize:vertical}
+.frame{background:var(--blue-soft);border:2px dashed var(--blue);border-radius:16px;padding:8px 16px;margin:8px auto 0;max-width:900px;text-align:center}
+.frame .en{font-size:30px;letter-spacing:.02em}
+.padwrap{max-width:1000px;margin:6px auto 0;border:3px solid var(--accent);border-radius:16px;overflow:hidden;background:#fff}
+.padwrap canvas{display:block;touch-action:none;cursor:crosshair}
+.inkbig{background:#fff;border:4px solid var(--accent);border-radius:22px;padding:10px;margin-top:14px;text-align:center}
+.inkbig img{max-width:100%;max-height:52vh}
+.wl .tx.ink{padding:4px}
+.wl .tx.ink img{display:block;max-width:100%;max-height:110px}
+body.board .frame .en{font-size:40px}
 .rub{display:inline-flex;gap:6px;flex-wrap:wrap}
 .rub button{border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px;background:#fff}
 .rub button.on{border-color:var(--ok);background:var(--ok);color:#fff}
@@ -329,7 +338,7 @@ body.print{background:#fff;-webkit-user-select:text;user-select:text}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { getFirestore, doc, collection, onSnapshot, runTransaction, updateDoc, addDoc, getDocs,
+import { getFirestore, doc, collection, onSnapshot, runTransaction, updateDoc, setDoc, addDoc, getDocs,
          serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { ROSTER as CLASS_ROSTER, TEACHER_PASSWORD, firebaseConfig, APP_ID } from './config.js';
 import { BANK } from './review-data.js';
@@ -361,6 +370,7 @@ const docRef = (col, id) => doc(db, 'artifacts', APP_ID, 'public', 'data', col, 
 const colRef = (col)     => collection(db, 'artifacts', APP_ID, 'public', 'data', col);
 const gameRef = docRef(`review_${GRADE}`, 'current');
 const logCol  = colRef(`reviewLog_${GRADE}`);
+const inkRef  = (qi, seat) => docRef(`reviewInk_${GRADE}`, `${qi}-${seat}`);   // 第 4 關手寫圖片（每人每題一份，不塞進遊戲文件）
 
 /* ══════════════════════════════════════════════════════════════════
    ③  小工具
@@ -382,14 +392,23 @@ const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const bare = (w) => String(w).replace(/[^A-Za-z']/g, '').toLowerCase();
 const S = (p) => p.blocks.flatMap(b => b.s);          // 一篇文章的所有句子（證據用編號）
 
-function speak(text) {
+function utter(text, rate) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = rate;
+  const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang));
+  if (v) u.voice = v;
+  return u;
+}
+let sayTok = 0;
+/* say 可以是一句，或陣列（一個一個唸，中間停 1.5 秒） */
+function speak(say, rate = 0.75) {
   try {
-    if (!text || !('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US'; u.rate = 0.8;
-    const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang));
-    if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (!say || !('speechSynthesis' in window)) return;
+    const list = Array.isArray(say) ? say : [say], tok = ++sayTok;
+    speechSynthesis.cancel();
+    let i = 0;
+    const next = () => { if (tok !== sayTok || i >= list.length) return; const u = utter(list[i++], Array.isArray(say) ? 0.65 : rate); u.onend = () => setTimeout(next, 1500); speechSynthesis.speak(u); };
+    next();
   } catch {}
 }
 
@@ -542,7 +561,7 @@ const rOk = (q, a) => q.t === 'order' ? (a = ordArr(a), a.length === q.items.len
    ⑤  畫面
    ══════════════════════════════════════════════════════════════════ */
 const L = { role: null, seat: null, key: null, armed: null, logs: null, shown: null, sound: false, spoken: null,
-  a: null, aid: null, t0: 0, r: null, rkey: null, wtext: '' };
+  a: null, aid: null, t0: 0, r: null, rkey: null, pads: {}, ink: {}, inkQi: null, inkUnsub: [] };
 
 function show(v) { $('v-start').hidden = v !== 'start'; $('v-main').hidden = v !== 'main'; }
 function setSeat(seat) { L.role = 'student'; L.seat = seat; store.set(SK + 'seat', seat); store.del(SK + 'role'); document.body.classList.remove('board'); show('main'); L.key = null; render(); }
@@ -680,18 +699,87 @@ function readBody(it) {
     ${it.sent ? `<div class="bigsay">${esc(it.sent)}</div>` : ''}`;
 }
 
-/* ── 學生：第 4 關 ── */
+/* ── 學生：第 4 關（在平板上手寫） ── */
+function frameHTML(it) {
+  return it.frame ? `<div class="frame"><span class="sub">句子結構（要寫出完整的句子）</span><div class="en">${esc(it.frame)}</div></div>` : '';
+}
 function studentW() {
   const c = G.cur, it = curItem();
   if (c.phase === 'intro') return waitHTML(LVS[4].ic, `第 4 關：${LVS[4].name}`, '等老師出題');
   if (c.phase === 'end') return waitHTML('🎉', '寫句子關完成！', '');
   const mine = G.w[L.seat], sent = mine && mine.qi === c.qi, sc = ((G.wsc[c.qi] || {})[L.seat]);
-  if (L.aid !== c.id) { L.aid = c.id; L.wtext = sent ? mine.text : ''; }
+  if (!L.pads[c.qi]) L.pads[c.qi] = [];
   const scored = sc ? `<div class="fb ok">老師給分：${sc.reduce((a, b) => a + b, 0)} / 3　（句型 ${sc[0] ? '✔' : '✘'}・拼字 ${sc[1] ? '✔' : '✘'}・大小寫標點 ${sc[2] ? '✔' : '✘'}）</div>` : '';
   const showing = G.wshow === L.seat ? `<div class="fb ok">📺 你的句子在大螢幕上，請站起來大聲念出來！</div>` : '';
-  return qHead(it, c) + `<textarea class="write" id="wt" placeholder="在這裡寫英文句子" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false">${esc(L.wtext)}</textarea>
-    <div class="row center panel"><button class="btn" data-act="wsend">${sent ? '改好了，再送一次' : '送出'}</button></div>
-    ${sent ? `<div class="fb wait">✔ 已送出：<span class="en">${esc(mine.text)}</span><br>等老師叫你念出來</div>` : ''}${showing}${scored}`;
+  return qHead(it, c) + frameHTML(it) + `<p class="sub" style="text-align:center;margin:6px 0">用手指或觸控筆，把<b>完整的句子</b>寫在下面的格子裡</p>
+    <div class="padwrap"><canvas id="pad"></canvas></div>
+    <div class="row center panel"><button class="btn ghost small" data-act="undo">↶ 復原</button><button class="btn ghost small" data-act="clear">🧽 全部清除</button>
+      <button class="btn" data-act="wsend">${sent ? '改好了，再送一次' : '送出'}</button></div>
+    ${sent ? `<div class="fb wait">✔ 已送出，等老師叫你念出來（還可以修改再送一次）</div>` : ''}${showing}${scored}`;
+}
+/* 手寫板：筆畫存在平板自己這邊，重畫畫面時不會不見 */
+const PAD_H = 300;
+function padGuides(g, w, h) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  const rows = 2, rh = h / rows;
+  for (let k = 0; k < rows; k++) {
+    const top = k * rh + rh * 0.18, mid = k * rh + rh * 0.5, base = k * rh + rh * 0.78;
+    g.strokeStyle = '#c9d3e3'; g.lineWidth = 1.5; g.setLineDash([]);
+    g.beginPath(); g.moveTo(0, top); g.lineTo(w, top); g.moveTo(0, base); g.lineTo(w, base); g.stroke();
+    g.strokeStyle = '#dfe6f0'; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke(); g.setLineDash([]);
+  }
+}
+function padDraw(g, strokes, w, h, scale = 1, guides = true) {
+  if (guides) padGuides(g, w, h); else { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+  g.strokeStyle = '#1b2440'; g.lineWidth = 3.2 * scale; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const st of strokes) {
+    if (!st.length) continue;
+    g.beginPath(); g.moveTo(st[0][0] * w, st[0][1] * h);
+    if (st.length === 1) g.lineTo(st[0][0] * w + 0.1, st[0][1] * h);
+    for (let i = 1; i < st.length; i++) g.lineTo(st[i][0] * w, st[i][1] * h);
+    g.stroke();
+  }
+}
+function padSetup() {
+  const cv = $('pad'); if (!cv || !G.cur) return;
+  const qi = G.cur.qi, strokes = L.pads[qi];
+  const w = cv.parentElement.clientWidth, h = PAD_H, dpr = window.devicePixelRatio || 1;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const redraw = () => padDraw(g, strokes, w, h);
+  redraw();
+  let cur = null;
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  cv.onpointerdown = (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [pt(e)]; strokes.push(cur); redraw(); };
+  cv.onpointermove = (e) => { if (!cur) return; e.preventDefault(); cur.push(pt(e)); redraw(); };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+}
+async function sendInk(btn) {
+  const qi = G.cur.qi, strokes = L.pads[qi] || [];
+  if (!strokes.length) { toast({ kind: 'warn', text: '先寫句子再送出' }); return; }
+  btn.disabled = true;
+  const cv = $('pad'), ratio = cv ? cv.clientHeight / cv.clientWidth : 0.3;
+  const W = 900, H = Math.round(W * ratio), off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  padDraw(off.getContext('2d'), strokes, W, H, W / (cv ? cv.clientWidth : W), true);
+  const img = off.toDataURL('image/jpeg', 0.7), at = Date.now();
+  try {
+    await setDoc(inkRef(qi, L.seat), { img, qi, seat: L.seat, at });
+    if (await patch({ [`w.${L.seat}`]: { qi, at } })) toast({ kind: 'ok', text: '✅ 送出了' });
+  } catch (e) { console.error(e); toast({ kind: 'bad', text: '送出失敗，請再按一次' }); }
+  btn.disabled = false;
+}
+/* 老師、大螢幕：只讀目前這一題每個人的手寫圖 */
+function syncInk() {
+  const want = G.lv === 4 && G.cur && G.cur.qi >= 0 ? G.cur.qi : null;
+  if (L.inkQi === want) return;
+  L.inkUnsub.forEach(u => { try { u(); } catch {} }); L.inkUnsub = []; L.ink = {}; L.inkQi = want;
+  if (want == null) return;
+  for (const r of ROSTER) L.inkUnsub.push(onSnapshot(inkRef(want, r.seat), (snap) => { L.ink[r.seat] = snap.exists() ? snap.data() : null; render(); }, () => {}));
+}
+function inkOf(seat) {
+  const m = G.w[seat], k = L.ink[seat];
+  return m && G.cur && m.qi === G.cur.qi && k && k.at === m.at ? k.img : null;
 }
 
 /* ── 文章（學生、大螢幕、紙本共用） ── */
@@ -825,10 +913,10 @@ function boardW() {
   if (G.wshow) {
     const m = G.w[G.wshow], sc = (G.wsc[c.qi] || {})[G.wshow];
     main = `<div class="who" style="text-align:center;font-size:30px;font-weight:900;margin-top:14px">🎤 ${esc(nameOf(G.wshow))} ${tm(G.wshow)} 請念出來</div>
-      <div class="bigsay">${m && m.qi === c.qi ? esc(m.text) : '（還沒送出）'}</div>
+      ${inkOf(G.wshow) ? `<div class="inkbig"><img src="${inkOf(G.wshow)}" alt=""></div>` : `<div class="bigsay">${m && m.qi === c.qi ? '（圖片載入中…）' : '（還沒送出）'}</div>`}
       ${sc ? `<div class="chips"><span class="chip ${sc[0] ? 'ok' : 'bad'}">句型 ${sc[0] ? '✔' : '✘'}</span><span class="chip ${sc[1] ? 'ok' : 'bad'}">拼字 ${sc[1] ? '✔' : '✘'}</span><span class="chip ${sc[2] ? 'ok' : 'bad'}">大小寫標點 ${sc[2] ? '✔' : '✘'}</span><span class="chip on">${sc.reduce((a, b) => a + b, 0)} / 3</span></div>` : ''}`;
   } else main = `<div class="chips">${ps.map(x => `<span class="chip ${sentL.includes(x) ? 'ok' : ''}">${sentL.includes(x) ? '✔' : '✏️'} ${esc(nameOf(x))}</span>`).join('')}</div>`;
-  return qHead(it, c, true) + main + (G.model ? `<div class="ans">${esc(it.model)}</div>${tipHTML(it.tip, '💡 小提醒')}` : '') + teamsHTML();
+  return qHead(it, c, true) + frameHTML(it) + main + (G.model ? `<div class="ans">${esc(it.model)}</div>${tipHTML(it.tip, '💡 小提醒')}` : '') + teamsHTML();
 }
 function boardR() {
   const r = G.rd; if (!r) return '';
@@ -867,11 +955,12 @@ function ctlQ() {
   if (lv === 4) {
     const ps = present(), sc = G.wsc[c.qi] || {};
     const list = ps.map(x => { const m = G.w[x], ok = m && m.qi === c.qi, r = sc[x] || [0, 0, 0];
-      return `<b>${esc(nameOf(x))}</b><div class="tx ${ok ? '' : 'none'}">${ok ? esc(m.text) : '還沒送出'}</div>
+      const im = ok ? inkOf(x) : null;
+      return `<b>${esc(nameOf(x))}</b><div class="tx ${im ? 'ink' : 'none'}">${im ? `<img src="${im}" alt="">` : ok ? '載入中…' : '還沒送出'}</div>
         <div class="row" style="gap:6px"><span class="rub">${['句型', '拼字', '標點'].map((t, k) => `<button class="${r[k] ? 'on' : ''}" data-rub="${x}:${k}">${t}</button>`).join('')}</span>
         <button class="btn small ${G.wshow === x ? 'on' : 'ghost'}" data-wshow="${x}">📺</button></div>`; }).join('');
-    return `<div class="card panel"><h3>✏️ 第 ${c.qi + 1} / ${N} 題</h3><div class="key">${esc(it.q)}<br>參考答案：<span class="en">${esc(it.model)}</span></div>
-      <p class="sub">學生送出後，按 📺 讓他的句子上大螢幕並念出來，再按三個項目給分（每項 ${PT.rubric} 分，可以再按一次取消）。</p>
+    return `<div class="card panel"><h3>✏️ 第 ${c.qi + 1} / ${N} 題</h3><div class="key">${esc(it.q)}${it.frame ? `<br>句子結構：<span class="en">${esc(it.frame)}</span>` : ''}<br>參考答案：<span class="en">${esc(it.model)}</span></div>
+      <p class="sub">學生在平板上手寫送出後，按 📺 讓他的句子上大螢幕並念出來，再按三個項目給分（每項 ${PT.rubric} 分，可以再按一次取消）。</p>
       <div class="wl">${list}</div>
       <div class="row panel"><button class="btn ghost ${G.model ? 'on' : ''}" data-act="model">💡 ${G.model ? '收起' : '顯示'}參考答案</button>
         ${c.qi + 1 < N ? `<button class="btn ok big" data-go="${c.qi + 1}">下一題 ▶</button>` : `<button class="btn ok big" data-act="end">🏁 本關結束</button>`}</div>${nav}</div>`;
@@ -950,13 +1039,13 @@ function render(force) {
     L.key = k;
   }
   if (L.role === 'board') boardSpeak();
+  if (L.role !== 'student') syncInk();
   const y = window.scrollY;
-  if (L.role === 'student' && G.lv === 4) { const wt = $('wt'); if (wt) L.wtext = wt.value; }
   $('stage').innerHTML = L.role === 'teacher' ? teacherHTML() : L.role === 'board' ? boardHTML() : studentHTML();
   window.scrollTo(0, y);
   const sp = $('sp');
   if (sp) { sp.oninput = () => { L.a.text = sp.value; paintBoxes(sp.value); }; sp.onkeydown = (e) => { if (e.key === 'Enter') sendAns(); }; if (!sp.disabled) sp.focus({ preventScroll: true }); }
-  const wt = $('wt'); if (wt) wt.oninput = () => { L.wtext = wt.value; };
+  padSetup();
   tick();
 }
 function paintBoxes(v) { const bx = $('bx'); if (!bx) return; let k = 0; [...bx.children].forEach((c) => { if (c.classList.contains('gap')) { k++; return; } c.textContent = v[k++] || ''; }); }
@@ -1010,19 +1099,16 @@ document.addEventListener('click', async (e) => {
     if (d.back != null && a) { a.slots.splice(+d.back, 1); render(true); return; }
     if (d.bin && a) { const [i, k] = d.bin.split(':').map(Number); a.bins[i] = k; render(true); return; }
     if (d.tap != null && a) { const i = +d.tap; a.taps = a.taps.includes(i) ? a.taps.filter(x => x !== i) : [...a.taps, i]; render(true); return; }
-    if (d.word) { speak(d.word); return; }
+    if (d.word) { speak(d.word, 0.65); return; }
     if (d.ra) { const [qi, i] = d.ra.split(':').map(Number); L.r.a[qi] = i; L.r.act = qi; render(true); return; }
     if (d.rput) { const [qi, i] = d.rput.split(':').map(Number); L.r.a[qi] = [...(L.r.a[qi] || []), i]; L.r.act = qi; render(true); return; }
     if (d.rback) { const [qi, k] = d.rback.split(':').map(Number); L.r.a[qi].splice(k, 1); render(true); return; }
     if (d.act === 'hear') { if (it && it.say) speak(it.say); return; }
     if (d.act === 'hint') { giveHint(); return; }
     if (d.act === 'send') { await sendAns(); return; }
-    if (d.act === 'wsend') {
-      const t = (($('wt') || {}).value || '').trim(); if (!t) { toast({ kind: 'warn', text: '先寫句子再送出' }); return; }
-      b.disabled = true; L.wtext = t;
-      if (await patch({ [`w.${L.seat}`]: { qi: G.cur.qi, text: t.slice(0, 200) } })) toast({ kind: 'ok', text: '✅ 送出了' });
-      return;
-    }
+    if (d.act === 'wsend') { await sendInk(b); return; }
+    if (d.act === 'undo') { (L.pads[G.cur.qi] || []).pop(); padSetup(); return; }
+    if (d.act === 'clear') { if (L.pads[G.cur.qi]) L.pads[G.cur.qi].length = 0; padSetup(); return; }
     if (d.act === 'rsend') {
       b.disabled = true;
       if (await patch({ [`rans.${L.seat}.p${G.rd.p}`]: { a: L.r.a.map(v => Array.isArray(v) ? v.join(',') : v), ev: L.r.ev } })) { L.r.sent = true; toast({ kind: 'ok', text: '✅ 送出了' }); render(true); }

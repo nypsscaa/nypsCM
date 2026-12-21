@@ -8,9 +8,9 @@
      order  排順序        items 寫正確順序，平板上會自動打亂
      sort   分類到籃子    bins 籃子名稱、words [字, 第幾個籃子]
      tap    點出句子裡的字 sent 句子、a 要點的字
-     write  寫句子（第 4 關，老師評分）model 參考答案
+     write  寫句子（第 4 關，平板手寫、老師評分）frame 挖空的句子結構、model 參考答案
      read   唸唸看（老師點人唸、當場給分）words 單字、sent 句子
-   其他欄位：q 題目、pic 圖示、say 大螢幕要唸的內容、tip 講解卡、old: true 代表穿插的舊內容
+   其他欄位：q 題目、pic 圖示、say 大螢幕要唸的內容（寫成陣列會一個一個慢慢唸）、tip 講解卡、old: true 代表穿插的舊內容
    ══════════════════════════════════════════════════════════════════ */
 
 export const BANK = {
@@ -42,8 +42,8 @@ export const BANK = {
       { t: 'mc', q: "It's math time. I need a ___.", opts: ['ruler', 'kite', 'doll'], a: 0, old: true, tip: 'ruler 尺（4 上文具）；kite、doll 是玩具（3 上）' }
     ]},
     { ic: '🔊', zh: '發音', en: 'Phonics', name: '長短母音尋寶', items: [
-      { t: 'sort', hide: true, q: '只能用聽的！a、e、i：短母音還是長母音？', say: 'One, cap. Two, cape. Three, bed. Four, feet. Five, kit. Six, kite.', bins: ['short 短母音', 'long 長母音'], words: [['cap', 0], ['cape', 1], ['bed', 0], ['feet', 1], ['kit', 0], ['kite', 1]], tip: 'cap、bed、kit 是短母音；cape、feet、kite 是長母音（念字母本身的音）' },
-      { t: 'sort', hide: true, q: '只能用聽的！o、u：短母音還是長母音？', say: 'One, hop. Two, hope. Three, cub. Four, cube. Five, not. Six, note.', bins: ['short 短母音', 'long 長母音'], words: [['hop', 0], ['hope', 1], ['cub', 0], ['cube', 1], ['not', 0], ['note', 1]], tip: '字尾加 e（silent e），前面的母音就變長音：hop → hope、cub → cube' },
+      { t: 'sort', hide: true, q: '只能用聽的！a、e、i：短母音還是長母音？', say: ['One. cap.', 'Two. cape.', 'Three. bed.', 'Four. feet.', 'Five. kit.', 'Six. kite.'], bins: ['short 短母音', 'long 長母音'], words: [['cap', 0], ['cape', 1], ['bed', 0], ['feet', 1], ['kit', 0], ['kite', 1]], tip: 'cap、bed、kit 是短母音；cape、feet、kite 是長母音（念字母本身的音）' },
+      { t: 'sort', hide: true, q: '只能用聽的！o、u：短母音還是長母音？', say: ['One. hop.', 'Two. hope.', 'Three. cub.', 'Four. cube.', 'Five. not.', 'Six. note.'], bins: ['short 短母音', 'long 長母音'], words: [['hop', 0], ['hope', 1], ['cub', 0], ['cube', 1], ['not', 0], ['note', 1]], tip: '字尾加 e（silent e），前面的母音就變長音：hop → hope、cub → cube' },
       { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'cape', opts: ['cap', 'cape', 'cup'], a: 1, tip: 'cape 的 a 是長音 /eɪ/；cap 是短音 /æ/' },
       { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'hop', opts: ['hop', 'hope', 'hip'], a: 0, tip: 'hop 是短音 o；hope 是長音 o' },
       { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'cube', opts: ['cub', 'cube', 'cab'], a: 1, tip: 'cube 的 u 是長音 /juː/' },
@@ -71,12 +71,12 @@ export const BANK = {
       { t: 'mc', q: '要帶全班去上 PE，你要說？', pic: '🧍🧍🧍', opts: ["Line up, please. Let's go!", 'Help!', "I'm done."], a: 0, old: true, tip: "Line up, please. 請排隊；Let's go! 我們走吧（4 上）" }
     ]},
     { ic: '✏️', zh: '寫句子', en: 'Writing', name: '寫給筆友', items: [
-      { t: 'write', q: '照樣造句：寫出你最喜歡的科目', pic: '⭐', model: 'My favorite subject is ___.', tip: 'My favorite subject is ＋ 科目.' },
-      { t: 'write', q: '看圖，寫出他最喜歡的科目', pic: '👦🎨', model: 'His favorite subject is art.', tip: '男生用 His' },
-      { t: 'write', q: '看日曆回答：What day is today?', pic: '📅 THU', model: "It's Thursday.", tip: "It's ＋ 星期（大寫）." },
-      { t: 'write', q: '同學問 "Is it Friday today?"，但今天是星期二，你怎麼回答？', pic: '📅 TUE', model: "No, it isn't. It's Tuesday.", tip: '說 No 之後，要補上正確的星期' },
-      { t: 'write', q: '介紹一位好朋友最喜歡的科目', pic: '🧑‍🤝‍🧑', model: 'His / Her favorite subject is ___.', tip: '男生 His、女生 Her' },
-      { t: 'write', q: '挑戰：寫一個問句，問同學喜不喜歡某個科目', pic: '❓', model: 'Do you like science?', old: true, tip: 'Do you like ＋ 科目 ?' }
+      { t: 'write', q: '寫出你最喜歡的科目', pic: '⭐', frame: 'My ________ ________ is ________.', model: 'My favorite subject is ___.', tip: 'My favorite subject is ＋ 科目.' },
+      { t: 'write', q: '看圖，寫出他最喜歡的科目', pic: '👦🎨', frame: '________ favorite subject ________ ________.', model: 'His favorite subject is art.', tip: '男生用 His' },
+      { t: 'write', q: '看日曆回答：What day is today?', pic: '📅 THU', frame: "________ ________.", model: "It's Thursday.", tip: "It's ＋ 星期（大寫）." },
+      { t: 'write', q: '同學問 "Is it Friday today?"，但今天是星期二，你怎麼回答？', pic: '📅 TUE', frame: "No, it ________. ________ ________.", model: "No, it isn't. It's Tuesday.", tip: '說 No 之後，要補上正確的星期' },
+      { t: 'write', q: '介紹一位好朋友最喜歡的科目', pic: '🧑‍🤝‍🧑', frame: '________ ________ subject ________ ________.', model: 'His / Her favorite subject is ___.', tip: '男生 His、女生 Her' },
+      { t: 'write', q: '挑戰：寫一個問句，問同學喜不喜歡某個科目', pic: '❓', frame: '________ you ________ ________?', model: 'Do you like science?', old: true, tip: 'Do you like ＋ 科目 ?' }
     ]}
   ],
   reading: {
@@ -196,7 +196,7 @@ export const BANK = {
       { t: 'mc', q: 'Where can you have dinner?', opts: ['restaurant', 'post office', 'bank'], a: 0, old: true, tip: 'restaurant 餐廳（5 下地點）' }
     ]},
     { ic: '🔊', zh: '發音', en: 'Phonics', name: '聲音冒險島', items: [
-      { t: 'sort', hide: true, q: '只能用聽的！每個字是 /ɔɪ/ 還是 /aʊ/？', say: 'One, coin. Two, boy. Three, house. Four, toy. Five, cow. Six, cloud.', bins: ['/ɔɪ/ (oi, oy)', '/aʊ/ (ou, ow)'], words: [['coin', 0], ['boy', 0], ['house', 1], ['toy', 0], ['cow', 1], ['cloud', 1]], tip: 'coin、boy、toy 是 /ɔɪ/；house、cow、cloud 是 /aʊ/' },
+      { t: 'sort', hide: true, q: '只能用聽的！每個字是 /ɔɪ/ 還是 /aʊ/？', say: ['One. coin.', 'Two. boy.', 'Three. house.', 'Four. toy.', 'Five. cow.', 'Six. cloud.'], bins: ['/ɔɪ/ (oi, oy)', '/aʊ/ (ou, ow)'], words: [['coin', 0], ['boy', 0], ['house', 1], ['toy', 0], ['cow', 1], ['cloud', 1]], tip: 'coin、boy、toy 是 /ɔɪ/；house、cow、cloud 是 /aʊ/' },
       { t: 'mc', q: '聽聽看，b _ _ 要填什麼？', say: 'boy', opts: ['oi', 'oy'], a: 1, tip: '在字尾 → oy' },
       { t: 'mc', q: '聽聽看，c _ _ n 要填什麼？', say: 'coin', opts: ['oi', 'oy'], a: 0, tip: '在字中間 → oi' },
       { t: 'mc', q: '聽聽看，你聽到哪一個字？', say: 'house', opts: ['house', 'horse', 'hose'], a: 0, tip: 'house 的 ou 念 /aʊ/；horse 是 or' },
@@ -222,12 +222,12 @@ export const BANK = {
       { t: 'mc', q: '服務生把餐點遞給客人時說？', pic: '🍽️👉', opts: ['Here you are.', 'Watch out!', "Sorry, I'm late."], a: 0, old: true, tip: 'Here you are. 拿去吧／給你（3 上）' }
     ]},
     { ic: '✏️', zh: '寫句子', en: 'Writing', name: '寫日記', items: [
-      { t: 'write', q: '照樣造句：你幾點起床？', pic: '⏰', model: 'I get up at ___.', tip: 'I get up at ＋ 時間.' },
-      { t: 'write', q: '看圖，寫出 Kevin 吃早餐的時間（用 I 開頭）', pic: '🕢🍳', model: 'I have breakfast at seven thirty.', tip: '7:30 → seven thirty' },
-      { t: 'write', q: '你是服務生，要問客人想吃什麼', pic: '🧑‍🍳', model: 'What would you like to eat?', tip: 'What would you like to eat?' },
-      { t: 'write', q: '客人想點水餃，他要怎麼說？', pic: '🥟', model: "I'd like some dumplings, please.", tip: "I'd like some ＋ 食物, please." },
-      { t: 'write', q: '媽媽問你要不要喝湯，但你不想要', pic: '🥣🙅', model: 'No, thank you.', tip: '禮貌地拒絕' },
-      { t: 'write', q: '挑戰：寫兩句你星期六的作息，要有時間和食物', pic: '📅', model: 'I get up at nine. I want pizza for lunch.', old: true, tip: '可以用 4 下學過的 I want ___ for lunch.' }
+      { t: 'write', q: '你幾點起床？', pic: '⏰', frame: 'I ________ ________ at ________.', model: 'I get up at ___.', tip: 'I get up at ＋ 時間.' },
+      { t: 'write', q: '看圖，寫出 Kevin 吃早餐的時間（用 I 開頭）', pic: '🕢🍳', frame: 'I ________ ________ at ________ ________.', model: 'I have breakfast at seven thirty.', tip: '7:30 → seven thirty' },
+      { t: 'write', q: '你是服務生，要問客人想吃什麼', pic: '🧑‍🍳', frame: 'What ________ you ________ to ________?', model: 'What would you like to eat?', tip: 'What would you like to eat?' },
+      { t: 'write', q: '客人想點水餃，他要怎麼說？', pic: '🥟', frame: "________ like ________ ________, please.", model: "I'd like some dumplings, please.", tip: "I'd like some ＋ 食物, please." },
+      { t: 'write', q: '媽媽問你要不要喝湯，但你不想要', pic: '🥣🙅', frame: 'No, ________ ________.', model: 'No, thank you.', tip: '禮貌地拒絕' },
+      { t: 'write', q: '挑戰：寫兩句你星期六的作息，要有時間和食物', pic: '📅', frame: 'I ________ ________ at ________. I want ________ for ________.', model: 'I get up at nine. I want pizza for lunch.', old: true, tip: '可以用 4 下學過的 I want ___ for lunch.' }
     ]}
   ],
   reading: {
