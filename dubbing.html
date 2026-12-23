@@ -244,13 +244,15 @@
         </div>
         <div class="lane" id="lane"></div>
         <div class="acts">
-          <button class="act" id="aPractice">🔇 跟著提示練習</button>
-          <button class="act rec" id="aRec">🎙 錄音</button>
-          <button class="act play" id="aPlay">▶ 聽剛剛錄的</button>
-          <button class="act play" id="aSeg">▶ 這一段全部合起來</button>
+          <button class="act" id="aPractice">🔇 練習這一句</button>
+          <button class="act rec" id="aRec">🎙 錄這一句</button>
+          <button class="act rec" id="aChain">🎙 連續錄完我的台詞</button>
+          <button class="act" id="aStop" hidden>⏹ 停</button>
+          <button class="act play" id="aPlay">▶ 聽這一句</button>
+          <button class="act play" id="aSeg">▶ 這一段合起來</button>
           <button class="act" id="aOrig">👀 看原音</button>
           <button class="act" id="aPrev">⏮</button>
-          <button class="act" id="aNext">下一個 ⏭</button>
+          <button class="act" id="aNext">下一句 ⏭</button>
           <button class="act" id="aDel">🗑</button>
         </div>
         <div class="status" id="status"></div>
@@ -334,6 +336,7 @@ const DEFAULT_CUES = [
   { t: 493, r: 'shaun', x: '噓～' }, { t: 496, r: 'dig', x: '噗！' }, { t: 499, r: 'bitzer', x: '嗚？' }, { t: 502, r: 'bitzer', x: '汪！汪！' }, { t: 506, r: 'act', x: '匡啷匡啷（翻工具）' }, { t: 508.5, r: 'flock', x: '嘿嘿嘿' }, { t: 512, r: 'act', x: '咻～（揮網子）' },
   { t: 516, r: 'act', x: '咻！' }, { t: 518, r: 'shaun', x: '呀！' }, { t: 520, r: 'act', x: '啪！' }, { t: 522, r: 'dig', x: '噗！' }, { t: 524, r: 'shaun', x: '哎呀！' }, { t: 528, r: 'flock', x: '咩～？' }, { t: 530, r: 'mole', x: '嘿嘿嘿' }, { t: 532, r: 'act', x: '噗通（羊坐下來）' }, { t: 534, r: 'flock', x: '咩哈哈！' },
 ];
+DEFAULT_CUES.forEach((c, i) => c.id = 'd' + i);   // 每一句有自己的 id，錄音用 id 存
 /* 一年級名單：config.js 的 ROSTER['1'] */
 const KIDS = (ROSTER?.['1'] || []).map(k => ({ seat: k.seat, name: k.name }));
 const kidLabel = seat => { const k = KIDS.find(x => x.seat === seat); return k ? `${k.seat}號 ${k.name}` : '（還沒分配）'; };
@@ -426,12 +429,12 @@ function wavBytes(pcm, sr) {
 }
 function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 const CHUNK = 700 * 1024;
-async function saveRec(key, wav, dur, offS) {
+async function saveRec(key, wav, dur, offS, extra = {}) {
   const b64 = toB64(wav), n = Math.ceil(b64.length / CHUNK), oldN = recMeta[key]?.n || 0;
   for (let i = 0; i < n; i++) await setDoc(doc(chunkCol(key), String(i)), { d: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
   const b = writeBatch(db);
   for (let i = n; i < oldN; i++) b.delete(doc(chunkCol(key), String(i)));
-  b.set(pageRef(key), { n, dur: Math.round(dur * 100) / 100, off: Math.round(offS * 1000) / 1000, v: Date.now(), at: serverTimestamp() });
+  b.set(pageRef(key), { n, dur: Math.round(dur * 100) / 100, off: Math.round(offS * 1000) / 1000, ...extra, v: Date.now(), at: serverTimestamp() });
   await b.commit();
 }
 async function deleteRec(key) {
@@ -590,7 +593,7 @@ const LESSONS = [
   ]},
   { name: '第 3 節　對嘴大挑戰', slides: [
     { who: ALL, doo: LOOK, html: () => titleSlide('第 3 節', '對嘴大挑戰', '🎬', '當個厲害的配音員！') },
-    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 3 節', [['🖐️', '導演手勢', '5 分鐘'], ['📏', '錄音規則', '5 分鐘'], ['🔇', '跟著提示練習', '8 分鐘'], ['🎙️', '照順序輪流錄音', '22 分鐘']]) },
+    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 3 節', [['🖐️', '導演手勢', '5 分鐘'], ['📏', '錄音規則', '5 分鐘'], ['🔇', '跟著提示練習', '8 分鐘'], ['🎙️', '照順序輪流錄音（一句一句錄）', '22 分鐘']]) },
     { who: ALL, doo: '跟老師一起比一次手勢', html: () => `<div class="slide"><h2>導演手勢<small>看老師的手，不用說話</small></h2>
       <div class="grid" style="grid-template-columns:repeat(3,1fr)">
         <div class="card"><div class="e">🖐️</div><div class="t">3、2、1</div><div class="s">準備</div></div>
@@ -856,116 +859,140 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
 });
 
-/* ══════════════ 錄音站：照座號順序，一個人錄完自己所有段落再換下一位 ══════════════ */
-let studioClip = null, curTake = 0, busy = false;
-const tkey = (si, r) => `t${si}_${r}`;
+/* ══════════════ 錄音站：一句一句錄 ══════════════
+   每一句只錄「前 2 秒準備 + 說話的時間」；可以「連續錄完我的台詞」，一句接一句自動錄。
+   照座號順序：一個人把自己的台詞錄完，再換下一位。 */
+let studioClip = null, curTake = 0, busy = false, stopChain = false;
+const PRE = 2;                                            // 每句前面先播 2 秒準備
+const cueLen = c => Math.min(4, 1.6 + 0.3 * String(c.x).replace(/（.*?）/g, '').length);   // 這一句大概要多久
+const ckey = c => 'c_' + c.id;
 function takes() {
   const order = ROLES.slice().sort((a, b) => (assign[a.id] ?? 99) - (assign[b.id] ?? 99));
   const list = [];
-  order.forEach(r => segs.forEach((g, si) => { if (cues.some(c => c.r === r.id && c.t >= g.s && c.t < g.e)) list.push({ si, r: r.id, seat: assign[r.id] }); }));
+  order.forEach(r => cues.filter(c => c.r === r.id).sort((a, b) => a.t - b.t).forEach((c, n, arr) => list.push({ c, r: r.id, seat: assign[r.id], n: n + 1, of: arr.length })));
   return list;
 }
+const segOf = t => Math.max(0, segs.findIndex(g => t >= g.s && t < g.e));
+const curX = () => takes()[curTake];
 function openStudio() { if (!studioClip) studioClip = new Clip($('svid')); renderStudio(); }
 function renderStudio() {
-  const T = takes(); curTake = Math.min(curTake, T.length - 1);
-  // 左邊：錄音順序
+  const T = takes(); curTake = Math.max(0, Math.min(curTake, T.length - 1));
   let html = '<h4>錄音順序（照座號）</h4>', last = null;
   T.forEach((x, i) => {
-    if (x.r !== last) { if (last) html += '</div>'; const R = ROLE[x.r]; html += `<div class="grp"><div class="gh">${esc(x.seat ? kidLabel(x.seat) : '（還沒分配）')}　${R.icon} ${R.name}</div>`; last = x.r; }
-    html += `<button class="${i === curTake ? 'on' : ''}" data-t="${i}">第 ${x.si + 1} 段<span class="ok">${recMeta[tkey(x.si, x.r)] ? '✅' : ''}</span></button>`;
+    if (x.r !== last) { if (last) html += '</div>'; const R = ROLE[x.r], done = T.filter(y => y.r === x.r && recMeta[ckey(y.c)]).length;
+      html += `<div class="grp"><div class="gh">${esc(x.seat ? kidLabel(x.seat) : '（還沒分配）')}　${R.icon} ${R.name}　<small>${done}/${x.of}</small></div>`; last = x.r; }
+    html += `<button class="${i === curTake ? 'on' : ''}" data-t="${i}">${x.n}. ${esc(x.c.x)}<span class="ok">${recMeta[ckey(x.c)] ? '✅' : ''}</span></button>`;
   });
   $('queue').innerHTML = html + (last ? '</div>' : '');
   document.querySelectorAll('#queue [data-t]').forEach(b => b.onclick = () => { if (busy) return; curTake = +b.dataset.t; studioClip.stop(); stopAudio(); renderStudio(); });
+  $('queue').querySelector('button.on')?.scrollIntoView({ block: 'nearest' });
   const x = T[curTake]; if (!x) return;
-  const R = ROLE[x.r], g = segs[x.si], mine = segCues(x.si).filter(c => c.r === x.r);
-  const segN = T.filter(y => y.r === x.r).length, segI = T.filter((y, i) => y.r === x.r && i <= curTake).length;
-  $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '（還沒分配角色）')}<br>${R.icon} ${R.name}　第 ${x.si + 1} 段（${segI}/${segN}）`;
-  const nxt = T.slice(curTake + 1).find(y => y.r !== x.r);
-  $('nNext').textContent = segI < segN ? `${x.seat ? kidLabel(x.seat) : ''} 接著錄下一段` : nxt ? `${nxt.seat ? kidLabel(nxt.seat) : '（還沒分配）'}　${ROLE[nxt.r].icon} ${ROLE[nxt.r].name}` : '這是最後一位了！';
-  const m = recMeta[tkey(x.si, x.r)];
-  $('aRec').hidden = !teacher; $('aDel').hidden = !teacher || !m; $('aPlay').disabled = !m;
-  $('aSeg').disabled = !ROLES.some(r => recMeta[tkey(x.si, r.id)]);
-  $('status').innerHTML = `這一段在演：${esc(g.story)}　｜　要出聲：<b>${mine.map(c => esc(c.x)).join('、')}</b>${m ? `　｜　✔ 錄好了（${m.dur.toFixed(1)} 秒）` : ''}`;
+  const R = ROLE[x.r], g = segs[segOf(x.c.t)], m = recMeta[ckey(x.c)];
+  $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '（還沒分配角色）')}　${R.icon} ${R.name}<br>第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
+  const nxt = T[curTake + 1];
+  $('nNext').textContent = !nxt ? '這是最後一句了！' : nxt.r === x.r ? `${x.seat ? kidLabel(x.seat) : ''} 接著錄：「${nxt.c.x}」` : `${nxt.seat ? kidLabel(nxt.seat) : '（還沒分配）'}　${ROLE[nxt.r].icon} ${ROLE[nxt.r].name}`;
+  $('aRec').hidden = $('aChain').hidden = !teacher; $('aDel').hidden = !teacher || !m; $('aPlay').disabled = !m;
+  const si = segOf(x.c.t);
+  $('aSeg').disabled = !cues.some(c => segOf(c.t) === si && recMeta[ckey(c)]);
+  $('status').innerHTML = `第 ${si + 1} 段：${esc(g.story)}${m ? '　｜　✔ 這一句錄好了' : ''}`;
   drawLane(null);
   $('editor').hidden = !teacher; if (teacher) renderEditor();
 }
 const segCues = si => { const g = segs[si]; return cues.filter(c => c.t >= g.s && c.t < g.e).sort((a, b) => a.t - b.t); };
-const curX = () => takes()[curTake];
 function drawLane(t) {
-  const x = curX(); if (!x) return; const g = segs[x.si], span = g.e - g.s, pct = v => (100 * (v - g.s) / span).toFixed(2) + '%';
-  $('lane').innerHTML = segCues(x.si).map(c => `<div class="mk ${c.r === x.r ? 'me' : ''}" style="left:${pct(c.t)}"><span class="ic">${ROLE[c.r].icon}</span>${c.r === x.r ? esc(c.x) : ''}</div>`).join('')
+  const x = curX(); if (!x) return; const g = segs[segOf(x.c.t)], span = g.e - g.s, pct = v => (100 * (v - g.s) / span).toFixed(2) + '%';
+  const w0 = x.c.t - PRE, w1 = x.c.t + cueLen(x.c);
+  $('lane').innerHTML = `<div style="position:absolute;top:0;bottom:0;left:${pct(Math.max(g.s, w0))};width:${(100 * (Math.min(g.e, w1) - Math.max(g.s, w0)) / span).toFixed(2)}%;background:rgba(255,138,61,.18)"></div>`
+    + segCues(segOf(x.c.t)).map(c => `<div class="mk ${c.id === x.c.id ? 'me' : ''}" style="left:${pct(c.t)}"><span class="ic">${ROLE[c.r].icon}</span>${c.id === x.c.id ? esc(c.x) : ''}</div>`).join('')
     + (t != null ? `<div class="ph" style="left:${pct(Math.max(g.s, Math.min(g.e, t)))}"></div>` : '');
 }
-function cueBanner(t, onlyRole) {
+function cueBanner(t, only) {   // only = 只提示這一句（錄音時）；null = 提示這一段所有角色
   const x = curX(), el = $('cueban'); if (!x) return;
-  const c = segCues(x.si).filter(c => !onlyRole || c.r === onlyRole).find(c => t < c.t + 1.3 && t > c.t - 2.3);
+  const list = only ? [only] : segCues(segOf(x.c.t));
+  const c = list.find(c => t < c.t + 1.3 && t > c.t - 2.3);
   if (!c) { el.hidden = true; return; }
   const d = c.t - t, R = ROLE[c.r]; el.hidden = false;
   if (d > 0) { el.className = 'cueban ready'; el.style.background = ''; el.innerHTML = `準備 <b>${Math.ceil(d)}</b>…　${R.icon} ${esc(c.x)}`; }
   else { el.className = 'cueban go'; el.style.background = R.k === 'say' ? 'var(--say)' : 'var(--fx)'; el.innerHTML = `現在！ ${R.icon} ${esc(c.x)}`; }
 }
-const ticker = only => t => { drawLane(t); cueBanner(t, only); };
 const clearCue = () => { $('cueban').hidden = true; drawLane(null); };
-function setBusy(b) { busy = b; document.querySelectorAll('.acts .act').forEach(x => x.disabled = b); if (!b) renderStudio(); }
-$('aPractice').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return; const g = segs[x.si]; studioClip.play(g.s, g.e, { muted: true, onTick: ticker(x.r), onEnd: clearCue }); };
-$('aOrig').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return; const g = segs[x.si]; studioClip.play(g.s, g.e, { muted: false, onTick: ticker(null), onEnd: clearCue }); };
-$('aPrev').onclick = () => { if (busy) return; curTake = Math.max(0, curTake - 1); studioClip.stop(); stopAudio(); renderStudio(); };
-$('aNext').onclick = () => { if (busy) return; curTake = Math.min(takes().length - 1, curTake + 1); studioClip.stop(); stopAudio(); renderStudio(); };
-$('aPlay').onclick = () => { const x = curX(); x && playSeg(x.si, [x.r]); };
-$('aSeg').onclick = () => { const x = curX(); x && playSeg(x.si, ROLES.map(r => r.id)); };
-$('aDel').onclick = async () => { const x = curX(); if (!x || !confirm('刪除這一段錄音？')) return; try { await deleteRec(tkey(x.si, x.r)); } catch (e) { alert('刪除失敗：' + e.message); } };
-async function playSeg(si, roleIds) {
+function setBusy(b) {
+  busy = b; document.querySelectorAll('.acts .act').forEach(x => x.disabled = b && x.id !== 'aStop');
+  $('aStop').hidden = !b; if (!b) renderStudio();
+}
+const go = d => { if (busy) return; curTake = Math.max(0, Math.min(takes().length - 1, curTake + d)); studioClip.stop(); stopAudio(); renderStudio(); };
+$('aPrev').onclick = () => go(-1);
+$('aNext').onclick = () => go(1);
+$('aPractice').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return;
+  studioClip.play(x.c.t - PRE, x.c.t + cueLen(x.c), { muted: true, onTick: t => { drawLane(t); cueBanner(t, x.c); }, onEnd: clearCue }); };
+$('aOrig').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return;
+  studioClip.play(x.c.t - PRE, x.c.t + cueLen(x.c) + .5, { muted: false, onTick: t => drawLane(t), onEnd: clearCue }); };
+$('aPlay').onclick = async () => { const x = curX(); if (!x) return; playRange(x.c.t - PRE, x.c.t + cueLen(x.c) + .3, [x.c]); };
+$('aSeg').onclick = () => { const x = curX(); if (!x) return; const si = segOf(x.c.t); playRange(segs[si].s, segs[si].e, segCues(si)); };
+$('aDel').onclick = async () => { const x = curX(); if (!x || !confirm(`刪除「${x.c.x}」的錄音？`)) return; try { await deleteRec(ckey(x.c)); } catch (e) { alert('刪除失敗：' + e.message); } };
+$('aStop').onclick = () => { stopChain = true; };
+/* 播一段影片（靜音），把這段範圍裡錄好的句子放回原本的位置 */
+async function playRange(s, e, list) {
   await unlock(); stopAudio();
-  const g = segs[si], list = [];
-  for (const r of roleIds) { const m = recMeta[tkey(si, r)]; if (!m) continue; const buf = await loadRec(tkey(si, r)).catch(() => null); if (buf) list.push({ buf, off: m.off || 0 }); }
-  if (!list.length) return;
-  studioClip.play(g.s, g.e, { muted: true, onTick: t => drawLane(t),
-    onStart: t => list.forEach(({ buf, off }) => playBufAt(buf, g.s + off - t, t - g.s - off)),
+  const items = [];
+  for (const c of list) { const m = recMeta[ckey(c)]; if (!m) continue; const buf = await loadRec(ckey(c)).catch(() => null); if (buf) items.push({ buf, at: (m.w0 ?? c.t - PRE) + (m.off || 0) }); }
+  studioClip.play(s, e, { muted: true, onTick: t => drawLane(t),
+    onStart: t => items.forEach(({ buf, at }) => { if (at + buf.duration > t) playBufAt(buf, at - t, t - at); }),
     onEnd: () => { setTimeout(stopAudio, 300); clearCue(); } });
 }
-$('aRec').onclick = async () => {
-  if (busy) return; const x = curX(); if (!x) return;
-  await unlock(); stopAudio(); studioClip.stop();
-  if (!window.MediaRecorder || !navigator.mediaDevices) { alert('這台電腦的瀏覽器不能錄音'); return; }
-  const R = ROLE[x.r];
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: R.k === 'say', autoGainControl: true } }); }
-  catch { alert('沒有拿到麥克風權限，請在瀏覽器設定允許麥克風'); return; }
-  setBusy(true);
-  const g = segs[x.si];
-  await studioClip.ready; studioClip.p.mute(); studioClip.p.seekTo(g.s, true); studioClip.p.pauseVideo();
-  drawLane(g.s);
-  const cd = $('countdown'); cd.hidden = false;
-  cd.innerHTML = `<div><div style="font-size:34px">${R.icon} ${esc(x.seat ? kidLabel(x.seat) : '')} 準備</div><div id="cdn"></div></div>`;
-  for (const n of ['3', '2', '1']) { $('cdn').textContent = n; tone([n === '1' ? 880 : 660], .12); await new Promise(r => setTimeout(r, 900)); }
-  await new Promise(r => setTimeout(r, 250));
-  let mime = ''; for (const m of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch {}
+/* 錄一句：播「前 2 秒 + 這句」的靜音畫面，同時錄音，時間到自動停 */
+function pickMime() { for (const m of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {} return ''; }
+async function recordCue(x, stream) {
+  const c = x.c, w0 = c.t - PRE, w1 = c.t + cueLen(c), mime = pickMime();
   const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
   const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
-  let recAt = 0; const done = new Promise(r => mr.onstop = r);
-  studioClip.play(g.s, g.e, { muted: true, onTick: ticker(x.r),
-    onStart: t => { recAt = t; mr.start(200); cd.hidden = true; $('recdot').hidden = false; },
+  let recAt = w0; const done = new Promise(r => mr.onstop = r);
+  studioClip.play(w0, w1, { muted: true,
+    onStart: t => { recAt = t; mr.start(100); $('recdot').hidden = false; },
+    onTick: t => { drawLane(t); cueBanner(t, c); if (stopChain && mr.state === 'recording') { studioClip.stop(); mr.stop(); } },
     onEnd: () => { try { mr.stop(); } catch {} } });
   await done;
-  $('recdot').hidden = true; cd.hidden = true; clearCue();
+  $('recdot').hidden = true; $('cueban').hidden = true;
+  if (stopChain || !chunks.length) return false;
+  const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/mp4' });
+  const { wav, dur } = await processAudio(await blob.arrayBuffer());
+  // w0 = 這段錄音對應的影片秒數（之後改提示秒數也不會跑掉）；不等上傳完，下一句可以馬上開始
+  saveRec(ckey(c), wav, dur, 0.05, { w0: Math.round(recAt * 1000) / 1000 }).catch(e => alert('存檔失敗：' + e.message));
+  return true;
+}
+async function startRec(chain) {
+  if (busy) return; const x0 = curX(); if (!x0) return;
+  await unlock(); stopAudio(); studioClip.stop();
+  if (!window.MediaRecorder || !navigator.mediaDevices) { alert('這台電腦的瀏覽器不能錄音'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: ROLE[x0.r].k === 'say', autoGainControl: true } }); }
+  catch { alert('沒有拿到麥克風權限，請在瀏覽器設定允許麥克風'); return; }
+  stopChain = false; setBusy(true); await studioClip.ready;
+  const T = takes(), list = chain ? T.slice(curTake).filter(y => y.r === x0.r) : [x0];
+  for (let k = 0; k < list.length && !stopChain; k++) {
+    curTake = T.indexOf(list[k]);
+    const x = list[k];
+    $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '')}　${ROLE[x.r].icon} ${ROLE[x.r].name}<br>第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
+    $('status').textContent = chain ? `連續錄音中：第 ${k + 1} / ${list.length} 句` : '錄音中…';
+    document.querySelectorAll('#queue [data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === curTake));
+    const ok = await recordCue(x, stream);
+    if (ok) tone([880, 1320], .06, 'triangle', .12);
+    if (k < list.length - 1) await new Promise(r => setTimeout(r, 500));
+  }
   stream.getTracks().forEach(t => t.stop());
-  if (!chunks.length) { busy = false; setBusy(false); $('status').textContent = '沒有錄到聲音，再試一次'; return; }
-  $('status').textContent = '儲存中…';
-  try {
-    const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/mp4' });
-    const { wav, dur } = await processAudio(await blob.arrayBuffer());
-    await saveRec(tkey(x.si, x.r), wav, dur, Math.max(0, recAt - g.s) + 0.05);
-    tone([880, 1320], .08);
-  } catch (e) { alert('存檔失敗：' + (e.message || e)); }
+  if (chain && !stopChain) { const nxt = takes().findIndex((y, i) => i > curTake && y.r !== x0.r); if (nxt >= 0) curTake = nxt; }   // 錄完換下一位
   setBusy(false);
-  $('status').innerHTML += '　｜　<b>✔ 存好了！</b>按「▶ 聽剛剛錄的」，滿意就按「下一個 ⏭」';
-};
+  $('status').innerHTML += stopChain ? '　｜　已經停下來了' : `　｜　<b>✔ 錄好了！</b>按「▶ 聽這一句」或「▶ 這一段合起來」聽聽看`;
+}
+$('aRec').onclick = () => startRec(false);
+$('aChain').onclick = () => startRec(true);
+
 /* 老師：調整段落與提示 */
 let editCues = [];
 function renderEditor() {
-  const x = curX(); if (!x) return; const g = segs[x.si];
+  const x = curX(); if (!x) return; const si = segOf(x.c.t), g = segs[si];
   $('eS').value = g.s; $('eE').value = g.e; $('eStory').value = g.story; $('eMsg').textContent = '';
-  editCues = segCues(x.si).map(c => ({ ...c })); drawCueRows();
+  editCues = segCues(si).map(c => ({ ...c })); drawCueRows();
 }
 function drawCueRows() {
   editCues.sort((a, b) => a.t - b.t);
@@ -977,35 +1004,35 @@ function drawCueRows() {
   document.querySelectorAll('[data-cx]').forEach(el => el.oninput = () => editCues[+el.dataset.cx].x = el.value);
   document.querySelectorAll('[data-cd]').forEach(el => el.onclick = () => { editCues.splice(+el.dataset.cd, 1); drawCueRows(); });
 }
-$('eAdd').onclick = () => { const x = curX(); editCues.push({ t: +studioClip.now().toFixed(1), r: x ? x.r : 'shaun', x: '（要發的聲音）' }); drawCueRows(); };
+$('eAdd').onclick = () => { const x = curX(); editCues.push({ id: 'n' + Date.now(), t: +studioClip.now().toFixed(1), r: x ? x.r : 'shaun', x: '（要發的聲音）' }); drawCueRows(); };
 $('eSnow').onclick = () => $('eS').value = studioClip.now().toFixed(1);
 $('eEnow').onclick = () => $('eE').value = studioClip.now().toFixed(1);
 $('eSave').onclick = async () => {
-  const x = curX(); if (!x) return;
+  const x = curX(); if (!x) return; const si = segOf(x.c.t);
   const s = +$('eS').value, e = +$('eE').value;
   if (!(e > s)) { $('eMsg').textContent = '結束要比開始晚喔'; return; }
-  const old = segs[x.si];
-  const nextSegs = segs.map((g, i) => i === x.si ? { s, e, story: $('eStory').value.trim() } : { ...g });
-  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ t: +c.t, r: c.r, x: String(c.x).trim() })));
-  try { await setDoc(metaRef, { segs: nextSegs, cues: nextCues }, { merge: true }); $('eMsg').textContent = '✔ 已儲存（改了秒數的話，這段要重錄才會對齊）'; }
+  const old = segs[si];
+  const nextSegs = segs.map((g, i) => i === si ? { s, e, story: $('eStory').value.trim() } : { ...g });
+  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ id: c.id || 'n' + Date.now() + Math.random(), t: +c.t, r: c.r, x: String(c.x).trim() })));
+  try { await setDoc(metaRef, { segs: nextSegs, cues: nextCues }, { merge: true }); $('eMsg').textContent = '✔ 已儲存（改了秒數的句子要重錄才會對齊）'; }
   catch (err) { $('eMsg').textContent = '儲存失敗：' + err.message; }
 };
 
 /* ══════════════ 首映會 ══════════════ */
 let premClip = null;
 function renderPremiereNote() {
-  const T = takes(), n = T.filter(x => recMeta[tkey(x.si, x.r)]).length;
-  $('pNote').textContent = n === T.length ? '全部錄好了！' : `已經錄好 ${n} / ${T.length} 段（沒錄的部分會沒有聲音）`;
+  const n = cues.filter(c => recMeta[ckey(c)]).length;
+  $('pNote').textContent = n === cues.length ? '全部錄好了！' : `已經錄好 ${n} / ${cues.length} 句（沒錄的句子會沒有聲音）`;
 }
 function stopPremiere() { premClip?.stop(); stopAudio(); }
 async function runPremiere(dub) {
   await unlock(); stopPremiere(); $('pIntro').hidden = true; $('credits').hidden = true;
   if (!premClip) premClip = new Clip($('pvid'));
   const tracks = [];
-  if (dub) for (const x of takes()) { const m = recMeta[tkey(x.si, x.r)]; if (!m) continue; const buf = await loadRec(tkey(x.si, x.r)).catch(() => null); if (buf) tracks.push({ buf, at: segs[x.si].s + (m.off || 0), e: segs[x.si].e, done: false }); }
+  if (dub) for (const c of cues) { const m = recMeta[ckey(c)]; if (!m) continue; const buf = await loadRec(ckey(c)).catch(() => null); if (buf) tracks.push({ buf, at: (m.w0 ?? c.t - PRE) + (m.off || 0), done: false }); }
   const S = segs[0].s, E = segs[segs.length - 1].e;
   premClip.play(S, E, { muted: dub,
-    onTick: t => tracks.forEach(x => { if (!x.done && t >= x.at - .05 && t < x.e) { x.done = true; playBufAt(x.buf, 0, t - x.at); } }),
+    onTick: t => tracks.forEach(x => { if (!x.done && t >= x.at - .05 && t < x.at + x.buf.duration) { x.done = true; playBufAt(x.buf, 0, t - x.at); } }),
     onEnd: () => { setTimeout(stopAudio, 400); if (dub) showCredits(); } });
 }
 function showCredits() {
@@ -1042,7 +1069,7 @@ onAuthStateChanged(auth, user => {
       if (d.id !== '_meta') { recMeta[d.id] = d.data(); return; }
       const m = d.data();
       if (Array.isArray(m.segs) && m.segs.length === DEFAULT_SEGS.length) segs = m.segs.map((x, i) => ({ ...DEFAULT_SEGS[i], ...x }));
-      if (Array.isArray(m.cues)) cues = m.cues;
+      if (Array.isArray(m.cues)) cues = m.cues.map((c, i) => ({ ...c, id: c.id || `m${i}_${c.t}` }));
       assign = m.assign || {}; stars = m.stars || {};
     });
     renderStars();
