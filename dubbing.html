@@ -108,6 +108,9 @@
   /* 選角色 */
   .roles { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:1.4cqw; flex:1; min-height:0; }
   .roles.pk .rd { display:none; }
+  .roles.pk .rn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
+  .roles.pk .role { gap:.4cqw; padding:.8cqw 1.2cqw; }
+  .roles.pk .lock { padding:.3cqw 1cqw; }
   .role { background:#fff; border-radius:1.8cqw; box-shadow:0 .5cqw 0 #f0d9b5; padding:1cqw 1.2cqw; display:flex; flex-direction:column; gap:.5cqw; overflow:hidden; min-height:0; border:.4cqw solid transparent; cursor:pointer; text-align:left; }
   .role.say { border-top:1cqw solid var(--say); } .role.fx { border-top:1cqw solid var(--fx); }
   .role .rn { font-size:2.4cqw; } .role .rd { font-size:1.6cqw; color:#7a5c45; }
@@ -131,6 +134,7 @@
   .queue { background:#fff; border-radius:18px; padding:10px; box-shadow:0 6px 18px rgba(90,60,30,.12); max-height:calc(100vh - 170px); overflow:auto; }
   .queue h4 { margin:4px 6px 8px; font-size:16px; color:#9a7b62; font-weight:400; }
   .queue .grp { margin-bottom:8px; }
+  .queue .segh { background:#3b2f2a; color:#fff; border-radius:10px; padding:6px 10px; margin:12px 0 6px; font-size:16px; } .queue .segh small { color:#ffd23f; }
   .queue .gh { font-size:16px; padding:4px 8px; }
   .queue button { display:flex; width:100%; align-items:center; gap:8px; background:#fff8ec; border-radius:10px; padding:7px 10px; margin:3px 0; font-size:15px; text-align:left; border:3px solid transparent; }
   .queue button.on { border-color:var(--accent); background:#fff; }
@@ -197,6 +201,35 @@
   .modal .box { background:#fff; border-radius:20px; padding:24px; width:min(420px,100%); text-align:center; }
   .modal input { font:inherit; font-size:22px; padding:10px; width:100%; border:2px solid #f0d9b5; border-radius:12px; text-align:center; margin:12px 0; }
   canvas#fx { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:550; }
+  /* ── 配音稿 ── */
+  .scbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; font-size:18px; }
+  .scbar #scRoles { display:flex; gap:6px; flex-wrap:wrap; }
+  .scbar #scRoles button { background:#fff; border:3px solid #f0d9b5; border-radius:99px; padding:6px 14px; font-size:17px; }
+  .scbar #scRoles button.on { background:#3b2f2a; border-color:#3b2f2a; color:#fff; }
+  .sheet { background:#fff; border-radius:18px; padding:26px 30px; margin-bottom:22px; box-shadow:0 6px 18px rgba(60,40,20,.15); }
+  .sheet .sh { display:flex; align-items:center; gap:14px; border-bottom:4px dashed #f0d9b5; padding-bottom:12px; }
+  .sheet .sh .ic { font-size:52px; }
+  .sheet .sh h2 { margin:0; font-size:34px; }
+  .sheet .sh .who { margin-left:auto; font-size:22px; white-space:nowrap; }
+  .sheet .tip { background:#fff7e0; border-radius:12px; padding:10px 16px; margin:14px 0 6px; font-size:21px; }
+  .sheet .ln { display:grid; grid-template-columns:52px 1fr; gap:4px 12px; padding:14px 0; border-bottom:2px solid #f6ead6; break-inside:avoid; }
+  .sheet .no { grid-row:span 3; width:46px; height:46px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .sheet.fx .no { background:var(--fx); } .sheet.say .no { background:var(--say); }
+  .sheet .after { font-size:17px; color:#8a7560; }
+  .sheet .say2 { font-size:30px; line-height:1.6; }
+  .sheet .how { font-size:19px; color:#2a8a7d; }
+  .sheet .chg { display:inline-block; background:#3b2f2a; color:#fff; border-radius:8px; padding:0 8px; font-size:20px; margin-right:6px; }
+  @media print {
+    header, .stars, .scbar, .conn, #fx, .tabs { display:none !important; }
+    body { background:#fff; } main { padding:0; max-width:none; }
+    .sheet { box-shadow:none; border-radius:0; padding:0; margin:0; break-after:page; }
+    .sheet:last-child { break-after:auto; }
+    .sheet { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .sheet .sh .ic { font-size:40px; } .sheet .sh h2 { font-size:28px; } .sheet .tip { font-size:17px; margin:8px 0 2px; padding:6px 12px; }
+    .sheet .ln { padding:4px 0; grid-template-columns:44px 1fr; gap:1px 10px; } .sheet .no { width:38px; height:38px; font-size:20px; }
+    .sheet .say2 { font-size:21px; line-height:1.45; } .sheet .after { font-size:14px; } .sheet .how { font-size:15px; }
+    @page { size:A4; margin:14mm; }
+  }
   @media (max-width:900px) { .studio { grid-template-columns:1fr; } .queue { max-height:none; } }
 </style>
 </head>
@@ -209,6 +242,7 @@
   <button class="tab on" data-v="slides">📽 教學簡報</button>
   <button class="tab" data-v="studio">🎙 錄音站</button>
   <button class="tab" data-v="premiere">🎬 首映會</button>
+  <button class="tab" data-v="script">📄 配音稿</button>
   <span class="sp"></span>
   <button class="tool" id="tQuiet" title="全班安靜看老師">🤫 安靜</button>
   <button class="tool" id="tPick" title="隨機抽一位">🎲 抽人</button>
@@ -251,7 +285,7 @@
         <div class="acts">
           <button class="act" id="aPractice">🔇 練習這一句</button>
           <button class="act rec" id="aRec">🎙 錄這一句</button>
-          <button class="act rec" id="aChain">🎙 連續錄完我的台詞</button>
+          <button class="act rec" id="aChain">🎙 連續錄完我這段的台詞</button>
           <button class="act" id="aStop" hidden>⏹ 停</button>
           <button class="act play" id="aPlay">▶ 聽這一句</button>
           <button class="act play" id="aSeg">▶ 這一段合起來</button>
@@ -273,6 +307,11 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section id="v-script" hidden>
+    <div class="scbar"><span>看誰的稿：</span><span id="scRoles"></span><span class="sp"></span><button class="btn" id="scPrint">🖨 列印全部</button></div>
+    <div id="scBody"></div>
   </section>
 
   <section id="v-premiere" hidden>
@@ -321,12 +360,12 @@ import { SCENES, COMIC, FX_TASKS } from './dubbing-art.js';
    ══════════════════════════════════════════════════════════════ */
 const VIDEO_ID = 'ojTlu5AgArM';
 const ROLES = [
-  { id: 'pA',  k: 'say', icon: '🐷', name: '佩佩（上半）＋喬治', desc: '咕咕鐘那段的佩佩，還有喬治的豬叫和笑聲' },
-  { id: 'pB',  k: 'say', icon: '🐷', name: '佩佩（下半）＋奶奶', desc: '電腦那段的佩佩，還有奶奶的兩句話' },
-  { id: 'gp',  k: 'say', icon: '👴', name: '豬爺爺', desc: '修咕咕鐘、收到舊電腦' },
-  { id: 'mum', k: 'say', icon: '👩', name: '豬媽媽＋旁白', desc: '媽媽的台詞，還有說故事的旁白' },
-  { id: 'fx1', k: 'fx',  icon: '🔧', name: '修理音效', desc: '跑步、搖晃、彈簧、翻書、轉齒輪' },
-  { id: 'fx2', k: 'fx',  icon: '🐦', name: '咕咕鐘＋電腦音效', desc: '布穀布穀、汽車、按鍵、母雞下蛋' },
+  { id: 'pA',  k: 'say', icon: '🐷', s: '佩佩上＋喬治', tip: '佩佩：聲音高高的、很活潑。喬治：小小聲，會豬叫、會笑。', name: '佩佩（上半）＋喬治', desc: '咕咕鐘那段的佩佩，還有喬治的豬叫和笑聲' },
+  { id: 'pB',  k: 'say', icon: '🐷', s: '佩佩下＋奶奶', tip: '佩佩：聲音高高的、很活潑。奶奶：慢慢的、溫柔的老奶奶聲音。', name: '佩佩（下半）＋奶奶', desc: '電腦那段的佩佩，還有奶奶的兩句話' },
+  { id: 'gp',  k: 'say', icon: '👴', s: '豬爺爺', tip: '聲音低低的、慢慢的，像一位和氣的老爺爺。', name: '豬爺爺', desc: '修咕咕鐘、收到舊電腦' },
+  { id: 'mum', k: 'say', icon: '👩', s: '媽媽＋旁白', tip: '媽媽：溫柔、好聽。旁白：像說故事一樣，慢慢說、說清楚。', name: '豬媽媽＋旁白', desc: '媽媽的台詞，還有說故事的旁白' },
+  { id: 'fx1', k: 'fx',  icon: '🔧', s: '修理音效', tip: '先準備好：鉛筆、杯子、筆袋、一本書、瓶蓋。', name: '修理音效', desc: '跑步、搖晃、彈簧、翻書、轉齒輪、放下電腦' },
+  { id: 'fx2', k: 'fx',  icon: '🐦', s: '咕咕鐘＋電腦', tip: '先準備好：一本書。要學小鳥、汽車、機器人、母雞的聲音。', name: '咕咕鐘＋電腦機器人', desc: '布穀布穀、汽車、電腦機器人說 ABC、母雞下蛋' },
 ];
 const ROLE = Object.fromEntries(ROLES.map(r => [r.id, r]));
 const DEFAULT_SEGS = [
@@ -338,61 +377,61 @@ const DEFAULT_SEGS = [
   { s: 104, e: 127, story: '快樂母雞遊戲，喬治最厲害' },
 ];
 const DEFAULT_CUES = [
-  { t: 2.2,  r: 'pA',  x: '嗯哼！（佩佩豬叫一聲）', d: 1.2 },
-  { t: 4.0,  r: 'pA',  x: '爺爺！', d: 1.2 },
-  { t: 4.8,  r: 'fx1', x: '噠噠噠（跑過來）', d: 1.5 },
-  { t: 6.2,  r: 'gp',  x: '呦，這是什麼？咕咕鐘啊！', d: 2.6 },
-  { t: 8.8,  r: 'pA',  x: '對啊，它會叫喔！咕咕！咕咕！', d: 2.8 },
-  { t: 10.8, r: 'fx1', x: '喀啦喀啦（搖一搖）', d: 1.6 },
-  { t: 12.0, r: 'pA',  x: '可是它壞掉了。', d: 1.6 },
-  { t: 13.2, r: 'pA',  x: '【喬治】嗯哼！（豬叫）', d: 1.0 },
-  { t: 13.8, r: 'fx1', x: '啵嚶～（彈簧）', d: 1.0 },
-  { t: 14.8, r: 'pA',  x: '你能修好它嗎？拜託啦！', d: 2.4 },
-  { t: 17.4, r: 'gp',  x: '嗯，先送到我的工作室吧。', d: 2.6 },
-  { t: 21.2, r: 'mum', x: '【旁白】這裡是爺爺的工作室，他都在這裡修東西。', d: 3.8 },
-  { t: 25.0, r: 'fx1', x: '咚（放下時鐘）', d: 1.0 },
-  { t: 25.8, r: 'gp',  x: '我來看一下它裡面吧。', d: 1.8 },
-  { t: 27.4, r: 'fx1', x: '啵嚶！（彈簧彈出來）', d: 1.0 },
-  { t: 28.4, r: 'pA',  x: '爺爺，這下你真的弄壞它了！', d: 2.4 },
-  { t: 31.2, r: 'gp',  x: '喔，不知道我有沒有關於時鐘的書。', d: 2.8 },
-  { t: 34.8, r: 'fx1', x: '唰（拿書）', d: 1.0 },
-  { t: 36.8, r: 'gp',  x: '欸，找到了！', d: 1.4 },
-  { t: 38.4, r: 'fx1', x: '啪啦啪啦（翻書）', d: 1.2 },
-  { t: 39.8, r: 'gp',  x: '時鐘百科。', d: 1.4 },
-  { t: 41.4, r: 'fx1', x: '叩叩叩，嘰嘰嘰（放齒輪、轉動）', d: 2.6 },
-  { t: 44.4, r: 'mum', x: '【旁白】爺爺已經修好咕咕鐘了。', d: 2.2 },
-  { t: 46.6, r: 'fx1', x: '嘰嘰嘰（轉動）', d: 1.2 },
-  { t: 47.6, r: 'pB',  x: '好耶！', d: 1.0 },
-  { t: 48.6, r: 'fx2', x: '啵！（小鳥彈出來）', d: 0.8 },
-  { t: 49.4, r: 'fx2', x: '布穀！布穀！', d: 1.6 },
-  { t: 51.2, r: 'pA',  x: '【喬治】嘻嘻嘻嘻！咕咕！咕咕！', d: 2.4 },
-  { t: 53.4, r: 'fx2', x: '咚咚咚（跳來跳去）', d: 2.0 },
-  { t: 56.0, r: 'fx2', x: '逼逼！（汽車）', d: 1.2 },
-  { t: 57.2, r: 'mum', x: '【旁白】媽媽要來接佩佩跟喬治回家了。', d: 2.4 },
-  { t: 59.6, r: 'fx2', x: '踏踏踏（走路）', d: 1.2 },
-  { t: 60.8, r: 'pB',  x: '嗯哼！媽媽，爺爺修好咕咕鐘了耶！', d: 2.6 },
-  { t: 63.4, r: 'mum', x: '那太好了！嗯哼！', d: 1.8 },
-  { t: 65.8, r: 'gp',  x: '那是什麼啊？', d: 1.4 },
-  { t: 67.4, r: 'mum', x: '是我的舊電腦。', d: 1.6 },
-  { t: 69.4, r: 'gp',  x: '嗯哼！那個我沒辦法修啊。', d: 2.2 },
-  { t: 72.0, r: 'mum', x: '它沒有壞掉，因為我買了新的，我想你可能會想要。', d: 4.0 },
-  { t: 76.4, r: 'gp',  x: '欸，我不知道我是不是需要耶。', d: 2.6 },
-  { t: 80.8, r: 'fx2', x: '咚（放下電腦）', d: 1.0 },
-  { t: 82.0, r: 'pB',  x: '【奶奶】喔，是電腦啊！它能做什麼？', d: 2.4 },
-  { t: 84.8, r: 'pB',  x: '可以用它打出字母。', d: 1.8 },
-  { t: 86.6, r: 'pB',  x: '你看，奶奶！', d: 1.2 },
-  { t: 87.6, r: 'fx2', x: '逼！（電腦）', d: 0.8 },
-  { t: 88.6, r: 'pB',  x: 'A、B、C、D！', d: 3.0 },
-  { t: 88.6, r: 'fx2', x: '滴、滴、滴、滴（跟著 A、B、C、D）', d: 3.0 },
-  { t: 92.0, r: 'pB',  x: '還有數字！1、2、3！', d: 3.4 },
-  { t: 96.4, r: 'pB',  x: '【奶奶】我好怕如果按錯按鍵會把它弄壞呢。', d: 2.8 },
-  { t: 99.4, r: 'mum', x: '呵呵呵，別擔心，不會壞的啦。只要別餵它喝牛奶、餅乾或是果凍。', d: 4.6 },
-  { t: 104.4,r: 'pA',  x: '【喬治】哈哈哈！嗯哼嗯哼！（大家一起笑）', d: 2.2 },
-  { t: 107.0,r: 'mum', x: '它最會做的事情就是玩快樂母雞喔！當你按這個按鍵的時候，它就會下蛋。', d: 4.8 },
-  { t: 112.2,r: 'fx2', x: '喀，噗！咯咯！（按鍵、下蛋、母雞叫）', d: 2.0 },
-  { t: 115.4,r: 'pB',  x: '我很會玩這個遊戲，不過最厲害的是喬治！', d: 3.4 },
-  { t: 119.2,r: 'fx2', x: '噗！咯咯！噗！咯咯！噗！咯咯！噗！咯咯！', d: 5.6 },
-  { t: 125.2,r: 'pA',  x: '【喬治】嘻嘻嘻！（喬治笑）', d: 1.6 },
+  { t: 2.2,  r: 'pA',  x: '嗯哼！（佩佩豬叫一聲）', h: '用鼻子發出豬叫聲', d: 1.2 },
+  { t: 4.0,  r: 'pA',  x: '爺爺！', h: '大聲叫，像在跑過去', d: 1.2 },
+  { t: 4.8,  r: 'fx1', x: '噠噠噠（跑過來）', h: '用手指快快敲桌子', d: 1.5 },
+  { t: 6.2,  r: 'gp',  x: '呦，這是什麼？咕咕鐘啊！', h: '好奇地問', d: 2.6 },
+  { t: 8.8,  r: 'pA',  x: '對啊，它會叫喔！咕咕！咕咕！', h: '得意地說，「咕咕」學小鳥叫', d: 2.8 },
+  { t: 10.8, r: 'fx1', x: '喀啦喀啦（搖一搖）', h: '搖一搖筆袋', d: 1.6 },
+  { t: 12.0, r: 'pA',  x: '可是它壞掉了。', h: '難過地說，小聲一點', d: 1.6 },
+  { t: 13.2, r: 'pA',  x: '【喬治】嗯哼！（豬叫）', h: '換成喬治：小小聲的豬叫', d: 1.0 },
+  { t: 13.8, r: 'fx1', x: '啵嚶～（彈簧）', h: '嘴巴發出彈簧「啵嚶」的聲音', d: 1.0 },
+  { t: 14.8, r: 'pA',  x: '你能修好它嗎？拜託啦！', h: '拜託的樣子，「啦」拉長', d: 2.4 },
+  { t: 17.4, r: 'gp',  x: '嗯，先送到我的工作室吧。', h: '想一想，再慢慢說', d: 2.6 },
+  { t: 21.2, r: 'mum', x: '【旁白】這裡是爺爺的工作室，他都在這裡修東西。', h: '換成旁白：像說故事，慢慢說', d: 3.8 },
+  { t: 25.0, r: 'fx1', x: '咚（放下時鐘）', h: '把書輕輕放在桌上', d: 1.0 },
+  { t: 25.8, r: 'gp',  x: '我來看一下它裡面吧。', h: '認真地說', d: 1.8 },
+  { t: 27.4, r: 'fx1', x: '啵嚶！（彈簧彈出來）', h: '又快又大聲的「啵嚶！」', d: 1.0 },
+  { t: 28.4, r: 'pA',  x: '爺爺，這下你真的弄壞它了！', h: '嚇一跳，有一點生氣', d: 2.4 },
+  { t: 31.2, r: 'gp',  x: '喔，不知道我有沒有關於時鐘的書。', h: '有點不好意思，想一想', d: 2.8 },
+  { t: 34.8, r: 'fx1', x: '唰（拿書）', h: '把書從桌上拿起來', d: 1.0 },
+  { t: 36.8, r: 'gp',  x: '欸，找到了！', h: '開心、驚喜', d: 1.4 },
+  { t: 38.4, r: 'fx1', x: '啪啦啪啦（翻書）', h: '快快地翻書', d: 1.2 },
+  { t: 39.8, r: 'gp',  x: '時鐘百科。', h: '一個字一個字唸書名', d: 1.4 },
+  { t: 41.4, r: 'fx1', x: '叩叩叩，嘰嘰嘰（放齒輪、轉動）', h: '鉛筆敲杯子，再轉瓶蓋', d: 2.6 },
+  { t: 44.4, r: 'mum', x: '【旁白】爺爺已經修好咕咕鐘了。', h: '換成旁白：像說故事', d: 2.2 },
+  { t: 46.6, r: 'fx1', x: '嘰嘰嘰（轉動）', h: '轉一轉瓶蓋', d: 1.2 },
+  { t: 47.6, r: 'pB',  x: '好耶！', h: '超級開心，像要跳起來', d: 1.0 },
+  { t: 48.6, r: 'fx2', x: '啵！（小鳥彈出來）', h: '嘴巴「啵」一聲', d: 0.8 },
+  { t: 49.4, r: 'fx2', x: '布穀！布穀！', h: '高高的聲音，像小鳥', d: 1.6 },
+  { t: 51.2, r: 'pA',  x: '【喬治】嘻嘻嘻嘻！咕咕！咕咕！', h: '換成喬治：開心地笑，學小鳥', d: 2.4 },
+  { t: 53.4, r: 'fx2', x: '咚咚咚（跳來跳去）', h: '手拍桌子，咚咚咚', d: 2.0 },
+  { t: 56.0, r: 'fx2', x: '逼逼！（汽車）', h: '學汽車按喇叭', d: 1.2 },
+  { t: 57.2, r: 'mum', x: '【旁白】媽媽要來接佩佩跟喬治回家了。', h: '換成旁白：像說故事', d: 2.4 },
+  { t: 59.6, r: 'fx2', x: '踏踏踏（走路）', h: '手輕輕拍大腿', d: 1.2 },
+  { t: 60.8, r: 'pB',  x: '嗯哼！媽媽，爺爺修好咕咕鐘了耶！', h: '興奮地告訴媽媽', d: 2.6 },
+  { t: 63.4, r: 'mum', x: '那太好了！嗯哼！', h: '溫柔、開心', d: 1.8 },
+  { t: 65.8, r: 'gp',  x: '那是什麼啊？', h: '好奇地問', d: 1.4 },
+  { t: 67.4, r: 'mum', x: '是我的舊電腦。', h: '輕輕鬆鬆地說', d: 1.6 },
+  { t: 69.4, r: 'gp',  x: '嗯哼！那個我沒辦法修啊。', h: '抓抓頭，有點為難', d: 2.2 },
+  { t: 72.0, r: 'mum', x: '它沒有壞掉，因為我買了新的，我想你可能會想要。', h: '笑著說，慢慢說完', d: 4.0 },
+  { t: 76.4, r: 'gp',  x: '欸，我不知道我是不是需要耶。', h: '猶豫，想一想', d: 2.6 },
+  { t: 80.8, r: 'fx1', x: '咚（放下電腦）', h: '把書放在桌上', d: 1.0 },
+  { t: 82.0, r: 'pB',  x: '【奶奶】喔，是電腦啊！它能做什麼？', h: '換成奶奶：慢慢的老奶奶聲音', d: 2.4 },
+  { t: 84.8, r: 'pB',  x: '可以用它打出字母。', h: '得意地教奶奶', d: 1.8 },
+  { t: 86.6, r: 'pB',  x: '你看，奶奶！', h: '興奮', d: 1.2 },
+  { t: 87.6, r: 'fx2', x: '逼！（電腦）', h: '短短的一聲「逼」', d: 0.8 },
+  { t: 88.6, r: 'fx2', x: '【電腦機器人】A（滴）、B（滴）、C（滴）、D（滴）', h: '捏著鼻子，平平地一個一個唸', d: 3.0 },
+  { t: 92.0, r: 'pB',  x: '還有數字！', h: '興奮', d: 1.2 },
+  { t: 93.2, r: 'fx2', x: '【電腦機器人】1（滴）、2（滴）、3（滴）', h: '機器人的聲音，平平的', d: 2.4 },
+  { t: 96.4, r: 'pB',  x: '【奶奶】我好怕如果按錯按鍵會把它弄壞呢。', h: '換成奶奶：擔心、小小聲', d: 2.8 },
+  { t: 99.4, r: 'mum', x: '呵呵呵，別擔心，不會壞的啦。只要別餵它喝牛奶、餅乾或是果凍。', h: '笑著、溫柔地說', d: 4.6 },
+  { t: 104.4,r: 'pA',  x: '【喬治】哈哈哈！嗯哼嗯哼！（大家一起笑）', h: '換成喬治：大聲笑', d: 2.2 },
+  { t: 107.0,r: 'mum', x: '它最會做的事情就是玩快樂母雞喔！當你按這個按鍵的時候，它就會下蛋。', h: '神秘又興奮', d: 4.8 },
+  { t: 112.2,r: 'fx2', x: '喀，噗！咯咯！（按鍵、下蛋、母雞叫）', h: '按一下桌子，再學母雞', d: 2.0 },
+  { t: 115.4,r: 'pB',  x: '我很會玩這個遊戲，不過最厲害的是喬治！', h: '得意地說', d: 3.4 },
+  { t: 119.2,r: 'fx2', x: '噗！咯咯！噗！咯咯！噗！咯咯！噗！咯咯！', h: '一次比一次快', d: 5.6 },
+  { t: 125.2,r: 'pA',  x: '【喬治】嘻嘻嘻！（喬治笑）', h: '換成喬治：開心大笑', d: 1.6 },
 ];
 DEFAULT_CUES.forEach((c, i) => c.id = 'd' + i);   // 每一句有自己的 id，錄音用 id 存
 /* 一年級名單：config.js 的 ROSTER['1'] */
@@ -624,11 +663,39 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => show(b.dataset.
 function show(v) {
   view = v; stopAudio();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  ['slides', 'studio', 'premiere'].forEach(x => $('v-' + x).hidden = x !== v);
+  ['slides', 'studio', 'premiere', 'script'].forEach(x => $('v-' + x).hidden = x !== v);
+  if (v === 'script') renderScript();
   if (v === 'slides') renderSlide(); else leaveSlide();
   if (v === 'studio') openStudio(); else studioClip?.stop();
   if (v === 'premiere') renderPremiereNote(); else stopPremiere();
 }
+
+/* ══════════════ 配音稿：每個角色一張，照時間排，寫上「聽到誰說什麼之後」和「怎麼說」 ══════════════
+   網址加 ?script=pA 打開就是那個角色的稿（給準備區的平板） */
+let scRole = new URLSearchParams(location.search).get('script') || 'all';
+const short = x => { const t = x.replace(/^【.+?】/, '').replace(/（.*?）/g, '').trim() || x; return t.length > 14 ? t.slice(0, 13) + '…' : t; };
+function renderScript() {
+  $('scRoles').innerHTML = [['all', '全部']].concat(ROLES.map(r => [r.id, r.icon + ' ' + (r.s || r.name)]))
+    .map(([id, n]) => `<button data-sr="${id}" class="${scRole === id ? 'on' : ''}">${esc(n)}</button>`).join('');
+  document.querySelectorAll('#scRoles [data-sr]').forEach(b => b.onclick = () => { scRole = b.dataset.sr; renderScript(); });
+  const all = cues.slice().sort((a, b) => a.t - b.t);
+  const fmt = x => esc(x).replace(/^【(.+?)】/, '<span class="chg">$1</span>');
+  const list = scRole === 'all' ? ROLES : ROLES.filter(r => r.id === scRole);
+  $('scBody').innerHTML = list.map(r => {
+    const mine = all.filter(c => c.r === r.id);
+    return `<div class="sheet ${r.k}"><div class="sh"><span class="ic">${r.icon}</span><h2>${esc(r.name)}</h2>
+      <span class="who">配音員：${assign[r.id] ? esc(kidLabel(assign[r.id])) : '＿＿＿＿＿＿'}</span></div>
+      <div class="tip">💡 ${esc(r.tip || r.desc)}</div>
+      ${mine.map((c, i) => {
+        const before = all.filter(p => p !== c && p.t < c.t - .2).pop();
+        const after = !before ? '🎬 影片一開始就說' : before.r === r.id ? '⏩ 接著上一句' : `👂 聽到 ${ROLE[before.r].icon}「${esc(short(before.x))}」之後`;
+        return `<div class="ln"><div class="no">${i + 1}</div><div class="after">${after}</div>
+          <div class="say2">${r.k === 'say' ? '🗣️' : '🔨'} ${fmt(c.x)}</div><div class="how">${c.h ? '👉 ' + esc(c.h) : ''}</div></div>`;
+      }).join('')}</div>`;
+  }).join('');
+}
+$('scPrint').onclick = () => { if (scRole !== 'all') { scRole = 'all'; renderScript(); } setTimeout(() => print(), 300); };
+if (new URLSearchParams(location.search).get('script')) setTimeout(() => show('script'));
 
 /* ══════════════ 教學簡報 ══════════════
    每一頁 = { who: 誰, doo: 要做什麼, html() }，下方黑色長條會顯示，讓每個人知道現在做什麼 */
@@ -681,7 +748,7 @@ const LESSONS = [
   ]},
   { name: '第 3 節　對嘴大挑戰', slides: [
     { who: ALL, doo: LOOK, html: () => titleSlide('第 3 節', '對嘴大挑戰', '🎬', '當個厲害的配音員！') },
-    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 3 節', [['🖐️', '導演手勢', '5 分鐘'], ['📏', '錄音規則', '5 分鐘'], ['🔇', '跟著提示練習', '8 分鐘'], ['🎙️', '照順序輪流錄音（一句一句錄）', '22 分鐘']]) },
+    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 3 節', [['🖐️', '導演手勢', '5 分鐘'], ['📏', '錄音規則', '5 分鐘'], ['🔇', '跟著提示練習', '8 分鐘'], ['🎙️', '一段一段輪流上來錄', '22 分鐘']]) },
     { who: ALL, doo: '跟老師一起比一次手勢', html: () => `<div class="slide"><h2>導演手勢<small>看老師的手，不用說話</small></h2>
       <div class="grid" style="grid-template-columns:repeat(3,1fr)">
         <div class="card"><div class="e">🖐️</div><div class="t">3、2、1</div><div class="s">準備</div></div>
@@ -857,7 +924,7 @@ function drawPick() {
   box.innerHTML = ROLES.map(r => {
     const locked = assign[r.id], cs = cand[r.id] || [];
     return `<div class="role ${r.k}" data-r="${r.id}">
-      <div class="rn">${r.icon} ${r.name}</div><div class="rd">${r.desc}</div>
+      <div class="rn">${r.icon} ${r.s || r.name}</div><div class="rd">${r.desc}</div>
       ${locked ? `<div class="lock">✔ ${esc(kidLabel(locked))}</div>` : `<div class="cands">${cs.map(s => `<span>${esc(kidLabel(s))}</span>`).join('') || '<span style="background:none;color:#b9a58e">（還沒有人選）</span>'}</div>`}
       <div class="rb">${locked ? `<button data-unlock="${r.id}">↺ 改</button>` : cs.length === 1 ? `<button data-ok="${r.id}">✔ 確定</button>` : cs.length > 1 ? `<button data-lot="${r.id}">🎲 抽籤</button>` : ''}</div></div>`;
   }).join('');
@@ -952,8 +1019,8 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════ 錄音站：一句一句錄 ══════════════
-   每一句只錄「前 2 秒準備 + 說話的時間」；可以「連續錄完我的台詞」，一句接一句自動錄。
-   照座號順序：一個人把自己的台詞錄完，再換下一位。 */
+   每一句只錄「前 2 秒準備 + 說話的時間」；可以「連續錄完我這段的台詞」，一句接一句自動錄。
+   一段一段錄：每段裡照誰先出聲輪流上來，把自己在這段的台詞錄完，再換下一位；全部到首映會再拼起來。 */
 let studioClip = null, curTake = 0, busy = false, stopChain = false;
 const PRE = 2;                                            // 每句前面先播 2 秒準備
 const cueLen = c => +c.d || Math.min(4, 1.6 + 0.3 * String(c.x).replace(/（.*?）|【.*?】/g, '').length);   // 這一句大概要多久
@@ -966,21 +1033,30 @@ function drawSpeed() {
 }
 document.querySelectorAll('#speedBar [data-rate]').forEach(b => b.onclick = () => { if (busy) return; recRate = +b.dataset.rate; try { localStorage.setItem('dubRate', recRate); } catch {} drawSpeed(); });
 drawSpeed();
-function takes() {
-  const order = ROLES.slice().sort((a, b) => (assign[a.id] ?? 99) - (assign[b.id] ?? 99));
+function takes() {   // 一段一段錄：每一段裡，照「誰先出聲」輪流上來，把自己在這段的台詞錄完
   const list = [];
-  order.forEach(r => cues.filter(c => c.r === r.id).sort((a, b) => a.t - b.t).forEach((c, n, arr) => list.push({ c, r: r.id, seat: assign[r.id], n: n + 1, of: arr.length })));
+  segs.forEach((g, si) => {
+    const sc = cues.filter(c => segOf(c.t) === si).sort((a, b) => a.t - b.t);
+    [...new Set(sc.map(c => c.r))].forEach(r => {
+      const mine = sc.filter(c => c.r === r);
+      mine.forEach((c, n) => list.push({ c, r, si, seat: assign[r], n: n + 1, of: mine.length }));
+    });
+  });
   return list;
 }
+const sameTurn = (a, b) => a && b && a.r === b.r && a.si === b.si;
 const segOf = t => Math.max(0, segs.findIndex(g => t >= g.s && t < g.e));
 const curX = () => takes()[curTake];
 function openStudio() { if (!studioClip) studioClip = new Clip($('svid')); renderStudio(); }
 function renderStudio() {
   const T = takes(); curTake = Math.max(0, Math.min(curTake, T.length - 1));
-  let html = '<h4>錄音順序（照座號）</h4>', last = null;
+  let html = '<h4>錄音順序（一段一段錄，輪流上來）</h4>', last = null, lastSeg = -1;
   T.forEach((x, i) => {
-    if (x.r !== last) { if (last) html += '</div>'; const R = ROLE[x.r], done = T.filter(y => y.r === x.r && recMeta[ckey(y.c)]).length;
-      html += `<div class="grp"><div class="gh">${esc(x.seat ? kidLabel(x.seat) : '（還沒分配）')}　${R.icon} ${R.name}　<small>${done}/${x.of}</small></div>`; last = x.r; }
+    if (!sameTurn(x, last)) { if (last) html += '</div>';
+      if (x.si !== lastSeg) { const sd = T.filter(y => y.si === x.si), ok = sd.filter(y => recMeta[ckey(y.c)]).length;
+        html += `<div class="segh">第 ${x.si + 1} 段　${esc(segs[x.si].story)}　<small>${ok === sd.length ? '✅' : ok + '/' + sd.length}</small></div>`; lastSeg = x.si; }
+      const R = ROLE[x.r], done = T.filter(y => sameTurn(y, x) && recMeta[ckey(y.c)]).length;
+      html += `<div class="grp"><div class="gh">${esc(x.seat ? kidLabel(x.seat) : '（還沒分配）')}　${R.icon} ${R.s || R.name}　<small>${done}/${x.of}</small></div>`; last = x; }
     html += `<button class="${i === curTake ? 'on' : ''}" data-t="${i}">${x.n}. ${esc(x.c.x)}<span class="ok">${recMeta[ckey(x.c)] ? '✅' : ''}</span></button>`;
   });
   $('queue').innerHTML = html + (last ? '</div>' : '');
@@ -988,9 +1064,13 @@ function renderStudio() {
   $('queue').querySelector('button.on')?.scrollIntoView({ block: 'nearest' });
   const x = T[curTake]; if (!x) return;
   const R = ROLE[x.r], g = segs[segOf(x.c.t)], m = recMeta[ckey(x.c)];
-  $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '（還沒分配角色）')}　${R.icon} ${R.name}<br>第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
+  $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '（還沒分配角色）')}　${R.icon} ${R.name}<br>第 ${x.si + 1} 段・這段第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
   const nxt = T[curTake + 1];
-  $('nNext').textContent = !nxt ? '這是最後一句了！' : nxt.r === x.r ? `${x.seat ? kidLabel(x.seat) : ''} 接著錄：「${nxt.c.x}」` : `${nxt.seat ? kidLabel(nxt.seat) : '（還沒分配）'}　${ROLE[nxt.r].icon} ${ROLE[nxt.r].name}`;
+  const who = y => `${y.seat ? kidLabel(y.seat) : '（還沒分配）'}　${ROLE[y.r].icon} ${ROLE[y.r].s || ROLE[y.r].name}`;
+  const nt = T.find((y, i) => i > curTake && !sameTurn(y, x));   // 下一位上來的人
+  $('nNext').textContent = !nxt ? '這是最後一句了！'
+    : sameTurn(nxt, x) ? `${x.seat ? kidLabel(x.seat) : ''} 接著錄：「${nxt.c.x}」${nt ? `　｜　再來換：${who(nt)}${nt.si !== x.si ? `（第 ${nt.si + 1} 段）` : ''}` : ''}`
+    : nxt.si !== x.si ? `🎉 這段錄完就換第 ${nxt.si + 1} 段！先上來：${who(nxt)}` : who(nxt);
   $('aRec').hidden = $('aChain').hidden = !teacher; $('aDel').hidden = !teacher || !m; $('aPlay').disabled = !m;
   const si = segOf(x.c.t);
   $('aSeg').disabled = !cues.some(c => segOf(c.t) === si && recMeta[ckey(c)]);
@@ -1068,11 +1148,11 @@ async function startRec(chain) {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: ROLE[x0.r].k === 'say', autoGainControl: true } }); }
   catch { alert('沒有拿到麥克風權限，請在瀏覽器設定允許麥克風'); return; }
   stopChain = false; setBusy(true); await studioClip.ready;
-  const T = takes(), list = chain ? T.slice(curTake).filter(y => y.r === x0.r) : [x0];
+  const T = takes(), list = chain ? T.slice(curTake).filter(y => sameTurn(y, x0)) : [x0];
   for (let k = 0; k < list.length && !stopChain; k++) {
     curTake = T.indexOf(list[k]);
     const x = list[k];
-    $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '')}　${ROLE[x.r].icon} ${ROLE[x.r].name}<br>第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
+    $('nCur').innerHTML = `${esc(x.seat ? kidLabel(x.seat) : '')}　${ROLE[x.r].icon} ${ROLE[x.r].name}<br>第 ${x.si + 1} 段・這段第 ${x.n} 句（共 ${x.of} 句）：「${esc(x.c.x)}」`;
     $('status').textContent = chain ? `連續錄音中：第 ${k + 1} / ${list.length} 句` : '錄音中…';
     document.querySelectorAll('#queue [data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === curTake));
     const ok = await recordCue(x, stream);
@@ -1080,9 +1160,10 @@ async function startRec(chain) {
     if (k < list.length - 1) await new Promise(r => setTimeout(r, 500));
   }
   stream.getTracks().forEach(t => t.stop());
-  if (chain && !stopChain) { const nxt = takes().findIndex((y, i) => i > curTake && y.r !== x0.r); if (nxt >= 0) curTake = nxt; }   // 錄完換下一位
+  let segDone = false;
+  if (chain && !stopChain) { const T2 = takes(), nxt = T2.findIndex((y, i) => i > curTake && !sameTurn(y, x0)); if (nxt >= 0) { segDone = T2[nxt].si !== x0.si; curTake = nxt; } }   // 錄完換下一位
   setBusy(false);
-  $('status').innerHTML += stopChain ? '　｜　已經停下來了' : `　｜　<b>✔ 錄好了！</b>按「▶ 聽這一句」或「▶ 這一段合起來」聽聽看`;
+  $('status').innerHTML += stopChain ? '　｜　已經停下來了' : segDone ? `　｜　<b>🎉 第 ${x0.si + 1} 段錄完了！</b>換下一段` : chain ? `　｜　<b>✔ 錄好了！</b>換下一位上來` : `　｜　<b>✔ 錄好了！</b>`;
 }
 $('aRec').onclick = () => startRec(false);
 $('aChain').onclick = () => startRec(true);
@@ -1113,7 +1194,7 @@ $('eSave').onclick = async () => {
   if (!(e > s)) { $('eMsg').textContent = '結束要比開始晚喔'; return; }
   const old = segs[si];
   const nextSegs = segs.map((g, i) => i === si ? { s, e, story: $('eStory').value.trim() } : { ...g });
-  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ id: c.id || 'n' + Date.now() + Math.random(), t: +c.t, r: c.r, x: String(c.x).trim(), ...(+c.d ? { d: +c.d } : {}) })));
+  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ id: c.id || 'n' + Date.now() + Math.random(), t: +c.t, r: c.r, x: String(c.x).trim(), ...(+c.d ? { d: +c.d } : {}), ...(c.h ? { h: c.h } : {}) })));
   try { await setDoc(metaRef, { segs: nextSegs, cues: nextCues }, { merge: true }); $('eMsg').textContent = '✔ 已儲存（改了秒數的句子要重錄才會對齊）'; }
   catch (err) { $('eMsg').textContent = '儲存失敗：' + err.message; }
 };
@@ -1175,6 +1256,7 @@ onAuthStateChanged(auth, user => {
     renderStars();
     if (view === 'studio' && !busy) renderStudio();
     if (view === 'premiere') renderPremiereNote();
+    if (view === 'script') renderScript();
     if (view === 'slides' && $('pkRoles')) drawPick();
   }, err => { $('conn').hidden = false; $('conn').textContent = '讀取失敗：' + err.code; });
 });
