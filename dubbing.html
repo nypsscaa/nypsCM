@@ -156,6 +156,10 @@
   .lane .mk .ic { font-size:16px; opacity:.45; }
   .lane .mk.me { color:#3b2f2a; font-size:15px; } .lane .mk.me .ic { font-size:24px; opacity:1; }
   .lane .ph { position:absolute; top:0; bottom:0; width:4px; background:#3b2f2a; border-radius:2px; }
+  .speed { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:18px; flex-wrap:wrap; }
+  .speed button { border-radius:99px; padding:8px 16px; font-size:18px; background:#fff6e8; border:3px solid #f0d9b5; }
+  .speed button.on { background:#3b2f2a; color:#fff; border-color:#3b2f2a; }
+  .speed small { color:#8a7560; }
   .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
   .act { border-radius:14px; padding:11px 16px; font-size:18px; background:#fff6e8; border:3px solid #f0d9b5; }
   .act.rec { background:#ff5a5a; border-color:#e04040; color:#fff; }
@@ -243,6 +247,7 @@
           <div class="cueban" id="cueban" hidden></div>
         </div>
         <div class="lane" id="lane"></div>
+        <div class="speed" id="speedBar">錄音速度：<button data-rate="1">🐇 原本的速度</button><button data-rate="0.75">🐢 慢一點</button><button data-rate="0.5">🐌 很慢</button><small id="speedTip"></small></div>
         <div class="acts">
           <button class="act" id="aPractice">🔇 練習這一句</button>
           <button class="act rec" id="aRec">🎙 錄這一句</button>
@@ -278,7 +283,7 @@
         <div class="credits" id="credits" hidden></div>
         <div class="credits" id="pIntro">
           <h3>🎬 小小首映會</h3>
-          <div class="ln">《笑笑羊：草地上的鼴鼠》配音版</div>
+          <div class="ln">《粉紅豬小妹：咕咕鐘壞掉了》配音版</div>
           <div class="ln" style="font-size:20px;color:#c9b6a3">先看原音版，再看我們的配音版！</div>
         </div>
       </div>
@@ -309,32 +314,85 @@ import { TEACHER_PASSWORD, firebaseConfig, APP_ID, ROSTER } from './config.js';
 import { SCENES, COMIC, FX_TASKS } from './dubbing-art.js';
 
 /* ══════════════════════════════════════════════════════════════
-   配音素材：笑笑羊 Shaun the Sheep 第一季〈Mountains Out of Molehills〉
-   官方頻道「Shaun the Sheep & Friends」的影片（可以嵌入），第 448～536 秒
-   角色、段落、出聲提示是預設值；段落和提示可在「錄音站」老師模式調整（存雲端）
+   配音素材：粉紅豬小妹〈佩佩豬的咕咕鐘壞掉了〉（官方華語頻道，可以嵌入），0～127 秒
+   前半：咕咕鐘壞掉、爺爺修好；後半：媽媽送舊電腦、奶奶學電腦、快樂母雞遊戲
+   台詞由老師聽寫；每句時間是照畫面估的，可在「錄音站」老師模式微調（存雲端）
+   d = 這一句大概要幾秒（沒寫就照字數估）
    ══════════════════════════════════════════════════════════════ */
-const VIDEO_ID = 'DgDIrZX0Re8';
+const VIDEO_ID = 'ojTlu5AgArM';
 const ROLES = [
-  { id: 'shaun', k: 'say', icon: '🐑', name: '小羊 Shaun', desc: '主角！發現土堆、追鼴鼠的聲音' },
-  { id: 'mole',  k: 'say', icon: '🐹', name: '鼴鼠', desc: '從土裡冒出來，生氣、偷笑' },
-  { id: 'flock', k: 'say', icon: '🐏', name: '羊群', desc: '一群羊：咩咩叫、跌倒、偷看' },
-  { id: 'bitzer',k: 'say', icon: '🐶', name: '牧羊犬 Bitzer', desc: '嚇一跳、汪汪叫' },
-  { id: 'dig',   k: 'fx',  icon: '🕳️', name: '挖土音效', desc: '鼴鼠挖土、土堆冒出來' },
-  { id: 'act',   k: 'fx',  icon: '💥', name: '動作音效', desc: '跌倒、揮網子、翻東西' },
+  { id: 'pA',  k: 'say', icon: '🐷', name: '佩佩（上半）＋喬治', desc: '咕咕鐘那段的佩佩，還有喬治的豬叫和笑聲' },
+  { id: 'pB',  k: 'say', icon: '🐷', name: '佩佩（下半）＋奶奶', desc: '電腦那段的佩佩，還有奶奶的兩句話' },
+  { id: 'gp',  k: 'say', icon: '👴', name: '豬爺爺', desc: '修咕咕鐘、收到舊電腦' },
+  { id: 'mum', k: 'say', icon: '👩', name: '豬媽媽＋旁白', desc: '媽媽的台詞，還有說故事的旁白' },
+  { id: 'fx1', k: 'fx',  icon: '🔧', name: '修理音效', desc: '跑步、搖晃、彈簧、翻書、轉齒輪' },
+  { id: 'fx2', k: 'fx',  icon: '🐦', name: '咕咕鐘＋電腦音效', desc: '布穀布穀、汽車、按鍵、母雞下蛋' },
 ];
 const ROLE = Object.fromEntries(ROLES.map(r => [r.id, r]));
 const DEFAULT_SEGS = [
-  { s: 448, e: 470, story: '草地冒出好多土堆，鼴鼠鑽出來了！' },
-  { s: 470, e: 492, story: 'Shaun 和鼴鼠大眼瞪小眼' },
-  { s: 492, e: 514, story: 'Bitzer 嚇一跳，小羊們找工具' },
-  { s: 514, e: 536, story: 'Shaun 拿網子抓鼴鼠' },
+  { s: 0,   e: 21,  story: '咕咕鐘壞掉了，爺爺你能修嗎？' },
+  { s: 21,  e: 41,  story: '爺爺的工作室：越修越壞，快找書！' },
+  { s: 41,  e: 56,  story: '修好了！布穀布穀！' },
+  { s: 56,  e: 80,  story: '媽媽來接人，還帶來舊電腦' },
+  { s: 80,  e: 104, story: '奶奶學電腦：A、B、C、1、2、3' },
+  { s: 104, e: 127, story: '快樂母雞遊戲，喬治最厲害' },
 ];
 const DEFAULT_CUES = [
-  { t: 448.5, r: 'flock', x: '咩～咩～' }, { t: 450, r: 'act', x: '咚！（跌倒）' }, { t: 452, r: 'flock', x: '哇啊！' }, { t: 454, r: 'act', x: '咚咚！' },
-  { t: 456.5, r: 'shaun', x: '嗯？' }, { t: 458, r: 'dig', x: '噗！（土堆冒出來）' }, { t: 461, r: 'mole', x: '哼！' }, { t: 465, r: 'shaun', x: '咦？' }, { t: 468, r: 'mole', x: '嘰嘰嘰！' },
-  { t: 471, r: 'shaun', x: '嘿！' }, { t: 474.5, r: 'flock', x: '咩？' }, { t: 478, r: 'mole', x: '哼～' }, { t: 482, r: 'shaun', x: '走開啦！' }, { t: 486, r: 'flock', x: '哇～' }, { t: 488, r: 'dig', x: '沙沙沙（在地下挖）' }, { t: 490.5, r: 'dig', x: '噗！噗！' },
-  { t: 493, r: 'shaun', x: '噓～' }, { t: 496, r: 'dig', x: '噗！' }, { t: 499, r: 'bitzer', x: '嗚？' }, { t: 502, r: 'bitzer', x: '汪！汪！' }, { t: 506, r: 'act', x: '匡啷匡啷（翻工具）' }, { t: 508.5, r: 'flock', x: '嘿嘿嘿' }, { t: 512, r: 'act', x: '咻～（揮網子）' },
-  { t: 516, r: 'act', x: '咻！' }, { t: 518, r: 'shaun', x: '呀！' }, { t: 520, r: 'act', x: '啪！' }, { t: 522, r: 'dig', x: '噗！' }, { t: 524, r: 'shaun', x: '哎呀！' }, { t: 528, r: 'flock', x: '咩～？' }, { t: 530, r: 'mole', x: '嘿嘿嘿' }, { t: 532, r: 'act', x: '噗通（羊坐下來）' }, { t: 534, r: 'flock', x: '咩哈哈！' },
+  { t: 2.2,  r: 'pA',  x: '嗯哼！（佩佩豬叫一聲）', d: 1.2 },
+  { t: 4.0,  r: 'pA',  x: '爺爺！', d: 1.2 },
+  { t: 4.8,  r: 'fx1', x: '噠噠噠（跑過來）', d: 1.5 },
+  { t: 6.2,  r: 'gp',  x: '呦，這是什麼？咕咕鐘啊！', d: 2.6 },
+  { t: 8.8,  r: 'pA',  x: '對啊，它會叫喔！咕咕！咕咕！', d: 2.8 },
+  { t: 10.8, r: 'fx1', x: '喀啦喀啦（搖一搖）', d: 1.6 },
+  { t: 12.0, r: 'pA',  x: '可是它壞掉了。', d: 1.6 },
+  { t: 13.2, r: 'pA',  x: '【喬治】嗯哼！（豬叫）', d: 1.0 },
+  { t: 13.8, r: 'fx1', x: '啵嚶～（彈簧）', d: 1.0 },
+  { t: 14.8, r: 'pA',  x: '你能修好它嗎？拜託啦！', d: 2.4 },
+  { t: 17.4, r: 'gp',  x: '嗯，先送到我的工作室吧。', d: 2.6 },
+  { t: 21.2, r: 'mum', x: '【旁白】這裡是爺爺的工作室，他都在這裡修東西。', d: 3.8 },
+  { t: 25.0, r: 'fx1', x: '咚（放下時鐘）', d: 1.0 },
+  { t: 25.8, r: 'gp',  x: '我來看一下它裡面吧。', d: 1.8 },
+  { t: 27.4, r: 'fx1', x: '啵嚶！（彈簧彈出來）', d: 1.0 },
+  { t: 28.4, r: 'pA',  x: '爺爺，這下你真的弄壞它了！', d: 2.4 },
+  { t: 31.2, r: 'gp',  x: '喔，不知道我有沒有關於時鐘的書。', d: 2.8 },
+  { t: 34.8, r: 'fx1', x: '唰（拿書）', d: 1.0 },
+  { t: 36.8, r: 'gp',  x: '欸，找到了！', d: 1.4 },
+  { t: 38.4, r: 'fx1', x: '啪啦啪啦（翻書）', d: 1.2 },
+  { t: 39.8, r: 'gp',  x: '時鐘百科。', d: 1.4 },
+  { t: 41.4, r: 'fx1', x: '叩叩叩，嘰嘰嘰（放齒輪、轉動）', d: 2.6 },
+  { t: 44.4, r: 'mum', x: '【旁白】爺爺已經修好咕咕鐘了。', d: 2.2 },
+  { t: 46.6, r: 'fx1', x: '嘰嘰嘰（轉動）', d: 1.2 },
+  { t: 47.6, r: 'pB',  x: '好耶！', d: 1.0 },
+  { t: 48.6, r: 'fx2', x: '啵！（小鳥彈出來）', d: 0.8 },
+  { t: 49.4, r: 'fx2', x: '布穀！布穀！', d: 1.6 },
+  { t: 51.2, r: 'pA',  x: '【喬治】嘻嘻嘻嘻！咕咕！咕咕！', d: 2.4 },
+  { t: 53.4, r: 'fx2', x: '咚咚咚（跳來跳去）', d: 2.0 },
+  { t: 56.0, r: 'fx2', x: '逼逼！（汽車）', d: 1.2 },
+  { t: 57.2, r: 'mum', x: '【旁白】媽媽要來接佩佩跟喬治回家了。', d: 2.4 },
+  { t: 59.6, r: 'fx2', x: '踏踏踏（走路）', d: 1.2 },
+  { t: 60.8, r: 'pB',  x: '嗯哼！媽媽，爺爺修好咕咕鐘了耶！', d: 2.6 },
+  { t: 63.4, r: 'mum', x: '那太好了！嗯哼！', d: 1.8 },
+  { t: 65.8, r: 'gp',  x: '那是什麼啊？', d: 1.4 },
+  { t: 67.4, r: 'mum', x: '是我的舊電腦。', d: 1.6 },
+  { t: 69.4, r: 'gp',  x: '嗯哼！那個我沒辦法修啊。', d: 2.2 },
+  { t: 72.0, r: 'mum', x: '它沒有壞掉，因為我買了新的，我想你可能會想要。', d: 4.0 },
+  { t: 76.4, r: 'gp',  x: '欸，我不知道我是不是需要耶。', d: 2.6 },
+  { t: 80.8, r: 'fx2', x: '咚（放下電腦）', d: 1.0 },
+  { t: 82.0, r: 'pB',  x: '【奶奶】喔，是電腦啊！它能做什麼？', d: 2.4 },
+  { t: 84.8, r: 'pB',  x: '可以用它打出字母。', d: 1.8 },
+  { t: 86.6, r: 'pB',  x: '你看，奶奶！', d: 1.2 },
+  { t: 87.6, r: 'fx2', x: '逼！（電腦）', d: 0.8 },
+  { t: 88.6, r: 'pB',  x: 'A、B、C、D！', d: 3.0 },
+  { t: 88.6, r: 'fx2', x: '滴、滴、滴、滴（跟著 A、B、C、D）', d: 3.0 },
+  { t: 92.0, r: 'pB',  x: '還有數字！1、2、3！', d: 3.4 },
+  { t: 96.4, r: 'pB',  x: '【奶奶】我好怕如果按錯按鍵會把它弄壞呢。', d: 2.8 },
+  { t: 99.4, r: 'mum', x: '呵呵呵，別擔心，不會壞的啦。只要別餵它喝牛奶、餅乾或是果凍。', d: 4.6 },
+  { t: 104.4,r: 'pA',  x: '【喬治】哈哈哈！嗯哼嗯哼！（大家一起笑）', d: 2.2 },
+  { t: 107.0,r: 'mum', x: '它最會做的事情就是玩快樂母雞喔！當你按這個按鍵的時候，它就會下蛋。', d: 4.8 },
+  { t: 112.2,r: 'fx2', x: '喀，噗！咯咯！（按鍵、下蛋、母雞叫）', d: 2.0 },
+  { t: 115.4,r: 'pB',  x: '我很會玩這個遊戲，不過最厲害的是喬治！', d: 3.4 },
+  { t: 119.2,r: 'fx2', x: '噗！咯咯！噗！咯咯！噗！咯咯！噗！咯咯！', d: 5.6 },
+  { t: 125.2,r: 'pA',  x: '【喬治】嘻嘻嘻！（喬治笑）', d: 1.6 },
 ];
 DEFAULT_CUES.forEach((c, i) => c.id = 'd' + i);   // 每一句有自己的 id，錄音用 id 存
 /* 一年級名單：config.js 的 ROSTER['1'] */
@@ -346,7 +404,7 @@ const PAIRS = [[1, 2], [3, 4], [5, 6]];
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const COL = ['artifacts', APP_ID, 'public', 'data', 'dubbing_shaun'];
+const COL = ['artifacts', APP_ID, 'public', 'data', 'dubbing_peppa'];
 const pageRef = key => doc(db, ...COL, key);
 const chunkCol = key => collection(db, ...COL, key, 'chunks');
 const metaRef = doc(db, ...COL, '_meta');
@@ -370,13 +428,14 @@ class Clip {
   constructor(el) {
     this.ready = ytReady.then(() => new Promise(res => {
       this.p = new YT.Player(el, { videoId: VIDEO_ID, host: 'https://www.youtube-nocookie.com',
-        playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, cc_load_policy: 0, start: 448 },
+        playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, cc_load_policy: 0, start: 0 },
         events: { onReady: () => res(this) } });
     }));
   }
   async play(s, e, opts = {}) {
     await this.ready; this.stop();
     const p = this.p; opts.muted ? p.mute() : (p.unMute(), p.setVolume(100));
+    try { p.setPlaybackRate(opts.rate || 1); } catch {}
     p.seekTo(s, true); p.playVideo();
     let started = false; const id = this.run = (this.run || 0) + 1;
     this.timer = setInterval(() => {
@@ -407,17 +466,41 @@ function playBufAt(buf, when, offset = 0) {
   const c = getCtx(), s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
   s.start(c.currentTime + Math.max(0, when), Math.max(0, offset)); playing.push(s); return s;
 }
-async function processAudio(arrayBuf) {   // 16kHz 單聲道、音量拉大、不剪頭尾（要和畫面對齊）
+async function processAudio(arrayBuf, speed = 1) {   // 16kHz 單聲道、音量拉大、不剪頭尾（要和畫面對齊）；speed > 1 = 慢慢說的錄音加快回原速
   const src = await getCtx().decodeAudioData(arrayBuf);
   const SR = 16000, len = Math.max(1, Math.ceil(src.duration * SR));
   const off = new OfflineAudioContext(1, len, SR);
   const n = off.createBufferSource(); n.buffer = src; n.connect(off.destination); n.start();
-  const d = (await off.startRendering()).getChannelData(0);
+  let d = (await off.startRendering()).getChannelData(0);
+  if (Math.abs(speed - 1) > .01) d = stretch(d, speed);
   let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
   const g = peak > .003 ? Math.min(12, .9 / peak) : 1;
   const pcm = new Int16Array(d.length);
   for (let i = 0; i < d.length; i++) pcm[i] = Math.max(-32767, Math.min(32767, d[i] * g * 32767));
   return { wav: wavBytes(pcm, SR), dur: pcm.length / SR };
+}
+/* WSOLA 變速不變調：把慢慢說的聲音加快，但聲音高低不變（不會變成卡通鼠） */
+function stretch(x, speed) {
+  const N = 640, Hs = 320, tol = 160, Ha = Hs * speed;
+  const outLen = Math.max(1, Math.floor(x.length / speed)), y = new Float32Array(outLen + N), wsum = new Float32Array(outLen + N);
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  let prev = 0;                                     // 上一格真正用到的輸入位置
+  for (let k = 0; k * Hs < outLen; k++) {
+    const ideal = Math.round(k * Ha); let best = ideal;
+    if (k > 0) {                                    // 找跟上一格「自然接下去」最像的位置，接起來才不會有雜音
+      const nat = prev + Hs; let bc = -Infinity;
+      for (let dl = -tol; dl <= tol; dl += 2) {
+        const c0 = ideal + dl; if (c0 < 0 || c0 + N > x.length) continue;
+        let c = 0; for (let i = 0; i < N; i += 4) { const a = x[nat + i] || 0; c += a * x[c0 + i]; }
+        if (c > bc) { bc = c; best = c0; }
+      }
+    }
+    best = Math.max(0, Math.min(best, x.length - 1)); prev = best;
+    const o = k * Hs;
+    for (let i = 0; i < N; i++) { const v = x[best + i]; if (v === undefined) break; y[o + i] += v * win[i]; wsum[o + i] += win[i]; }
+  }
+  for (let i = 0; i < outLen; i++) if (wsum[i] > 1e-3) y[i] /= wsum[i];
+  return y.subarray(0, outLen);
 }
 function wavBytes(pcm, sr) {
   const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
@@ -473,8 +556,13 @@ function confetti() {
 function overlay(html, onClose) {
   const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = html;
   o.onclick = () => { o.remove(); onClose && onClose(); };
-  document.body.appendChild(o); return o;
+  uiHost().appendChild(o); return o;
 }
+/* 全螢幕時，提示要放進全螢幕的元素裡才看得到 */
+function uiHost() { return document.fullscreenElement || document.webkitFullscreenElement || document.body; }
+document.addEventListener('fullscreenchange', () => {
+  document.querySelectorAll('.overlay, .timer').forEach(el => uiHost().appendChild(el));
+});
 $('tQuiet').onclick = async () => {
   await unlock(); tone([784, 659, 523], .35, 'sine', .3);
   overlay(`<div class="big">🤫</div><div class="msg">1、2、3，眼睛看老師</div><div class="sub">手放好、嘴巴休息（點一下關掉）</div>`);
@@ -507,7 +595,7 @@ function startTimer(min) {
   if (!min) return;
   timerEnd = Date.now() + min * 60000;
   timerEl = document.createElement('div'); timerEl.className = 'timer'; timerEl.title = '點一下關掉計時';
-  timerEl.onclick = () => startTimer(0); document.body.appendChild(timerEl);
+  timerEl.onclick = () => startTimer(0); uiHost().appendChild(timerEl);
   const tick = () => {
     const left = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
     timerEl.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
@@ -582,7 +670,7 @@ const LESSONS = [
   ]},
   { name: '第 2 節　生活用品變魔術', slides: [
     { who: ALL, doo: LOOK, html: () => titleSlide('第 2 節', '生活用品變魔術', '🪄', '用身邊的東西做出聲音！') },
-    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 2 節', [['❓', '神秘音效猜猜樂', '8 分鐘'], ['👫', '兩人一組：音效任務', '10 分鐘'], ['🎧', '音效實驗室：錄下來聽聽看', '8 分鐘'], ['🐑', '看笑笑羊、認識角色', '6 分鐘'], ['🗳️', '選角色（一樣就抽籤）', '8 分鐘']]) },
+    { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 2 節', [['❓', '神秘音效猜猜樂', '8 分鐘'], ['👫', '兩人一組：音效任務', '10 分鐘'], ['🎧', '音效實驗室：錄下來聽聽看', '8 分鐘'], ['🐷', '看粉紅豬小妹、認識角色', '6 分鐘'], ['🗳️', '選角色（一樣就抽籤）', '8 分鐘']]) },
     { who: '老師做聲音，全班猜', doo: '閉眼睛聽；知道答案先舉手，不要喊', html: () => foleySlide() },
     { who: '兩人一組', doo: '用教室的東西做出兩個聲音（計時 3 分鐘）', html: () => fxTaskSlide() },
     { who: '輪到的那一組', doo: '錄 5 秒；其他人當無聲評審團', html: () => labSlide() },
@@ -616,7 +704,7 @@ const LESSONS = [
     { who: ALL, doo: LOOK, html: () => titleSlide('第 4 節', '小小首映會', '🍿', '歡迎光臨我們的電影院！') },
     { who: ALL, doo: '看看今天要做哪些事', html: () => flowSlide('第 4 節', [['🎟️', 'VIP 入場', '3 分鐘'], ['📜', '看電影的規矩', '2 分鐘'], ['🎬', '首映：原音版＋配音版', '12 分鐘'], ['🏆', '頒獎典禮', '15 分鐘'], ['🎲', '即興配音彩蛋', '8 分鐘']]) },
     { who: ALL, doo: '拿到電影票，安靜坐好', html: () => `<div class="slide" style="justify-content:center"><div class="ticket">
-        <div class="l"><div style="font-size:2.4cqw;letter-spacing:.4cqw;color:#7a4a00">★ VIP 電影票 ★</div><div style="font-size:4.2cqw">笑笑羊：草地上的鼴鼠</div><div style="font-size:2.2cqw">配音：一年級全體小朋友</div></div>
+        <div class="l"><div style="font-size:2.4cqw;letter-spacing:.4cqw;color:#7a4a00">★ VIP 電影票 ★</div><div style="font-size:4.2cqw">粉紅豬小妹：咕咕鐘壞掉了</div><div style="font-size:2.2cqw">配音：一年級全體小朋友</div></div>
         <div class="r">🎟️</div></div></div>` },
     { who: ALL, doo: '記住看電影的規矩', html: () => `<div class="slide"><h2>看電影的規矩</h2>
       <div class="grid" style="grid-template-columns:repeat(4,1fr)">
@@ -743,7 +831,7 @@ function watchSlide() {
     $('vOrig').onclick = async () => { await unlock(); slideClip.play(S, E, { muted: false }); };
     $('vStop').onclick = () => slideClip.stop();
   });
-  return `<div class="slide" style="gap:1.2cqw"><h2>我們要配的影片<small>笑笑羊：草地上冒出好多土堆，是誰在搞鬼？</small></h2>
+  return `<div class="slide" style="gap:1.2cqw"><h2>我們要配的影片<small>粉紅豬小妹：佩佩的咕咕鐘壞掉了，爺爺修得好嗎？</small></h2>
     <div class="vid"><div id="slideVid"></div><div class="shield"></div></div>
     <div class="vbtns"><button class="vbtn teal" id="vOrig">🔊 原音播放</button><button class="vbtn" id="vMute">🔇 靜音播放</button><button class="vbtn gray" id="vStop">⏹ 停</button></div></div>`;
 }
@@ -840,7 +928,9 @@ function renderSlide() {
   $('lessons').innerHTML = LESSONS.map((l, i) => `<button class="${i === curL ? 'on' : ''}" data-l="${i}">${l.name}</button>`).join('');
   document.querySelectorAll('#lessons button').forEach(b => b.onclick = () => { curL = +b.dataset.l; curS = 0; renderSlide(); });
   const L = LESSONS[curL], S = L.slides[curS];
+  const keep = [...$('stage').querySelectorAll(':scope > .overlay, :scope > .timer')];   // 全螢幕時的抽人/計時不要被換頁洗掉
   $('stage').innerHTML = S.html() + `<div class="strip"><span class="w">👥 ${esc(S.who)}</span><span class="d">✅ ${esc(S.doo)}</span></div>`;
+  keep.forEach(el => $('stage').appendChild(el));
   $('stage').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); show(b.dataset.go); });
   $('pgS').textContent = `${L.name}　${curS + 1} / ${L.slides.length}`;
 }
@@ -857,6 +947,8 @@ document.addEventListener('keydown', e => {
   if (view !== 'slides' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('.overlay')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+  if (e.key === 'p' || e.key === 'P') $('tPick').click();     // 全螢幕看不到上面的按鈕：按 P 抽人
+  if (e.key === 'q' || e.key === 'Q') $('tQuiet').click();    // 按 Q 安靜
 });
 
 /* ══════════════ 錄音站：一句一句錄 ══════════════
@@ -864,8 +956,16 @@ document.addEventListener('keydown', e => {
    照座號順序：一個人把自己的台詞錄完，再換下一位。 */
 let studioClip = null, curTake = 0, busy = false, stopChain = false;
 const PRE = 2;                                            // 每句前面先播 2 秒準備
-const cueLen = c => Math.min(4, 1.6 + 0.3 * String(c.x).replace(/（.*?）/g, '').length);   // 這一句大概要多久
+const cueLen = c => +c.d || Math.min(4, 1.6 + 0.3 * String(c.x).replace(/（.*?）|【.*?】/g, '').length);   // 這一句大概要多久
 const ckey = c => 'c_' + c.id;
+/* 錄音速度：影片放慢，小朋友跟著慢慢說；錄完自動加快回原本的速度 */
+let recRate = +(localStorage.getItem('dubRate') || 0.75);
+function drawSpeed() {
+  document.querySelectorAll('#speedBar [data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === recRate));
+  $('speedTip').textContent = recRate === 1 ? '跟影片一樣快' : `影片放慢，錄完自動加快 ${Math.round(100 / recRate) / 100} 倍，聲音不會變尖`;
+}
+document.querySelectorAll('#speedBar [data-rate]').forEach(b => b.onclick = () => { if (busy) return; recRate = +b.dataset.rate; try { localStorage.setItem('dubRate', recRate); } catch {} drawSpeed(); });
+drawSpeed();
 function takes() {
   const order = ROLES.slice().sort((a, b) => (assign[a.id] ?? 99) - (assign[b.id] ?? 99));
   const list = [];
@@ -912,7 +1012,7 @@ function cueBanner(t, only) {   // only = 只提示這一句（錄音時）；nu
   const c = list.find(c => t < c.t + 1.3 && t > c.t - 2.3);
   if (!c) { el.hidden = true; return; }
   const d = c.t - t, R = ROLE[c.r]; el.hidden = false;
-  if (d > 0) { el.className = 'cueban ready'; el.style.background = ''; el.innerHTML = `準備 <b>${Math.ceil(d)}</b>…　${R.icon} ${esc(c.x)}`; }
+  if (d > 0) { el.className = 'cueban ready'; el.style.background = ''; el.innerHTML = `準備 <b>${Math.ceil(d / (only ? recRate : 1))}</b>…　${R.icon} ${esc(c.x)}`; }
   else { el.className = 'cueban go'; el.style.background = R.k === 'say' ? 'var(--say)' : 'var(--fx)'; el.innerHTML = `現在！ ${R.icon} ${esc(c.x)}`; }
 }
 const clearCue = () => { $('cueban').hidden = true; drawLane(null); };
@@ -924,7 +1024,7 @@ const go = d => { if (busy) return; curTake = Math.max(0, Math.min(takes().lengt
 $('aPrev').onclick = () => go(-1);
 $('aNext').onclick = () => go(1);
 $('aPractice').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return;
-  studioClip.play(x.c.t - PRE, x.c.t + cueLen(x.c), { muted: true, onTick: t => { drawLane(t); cueBanner(t, x.c); }, onEnd: clearCue }); };
+  studioClip.play(x.c.t - PRE, x.c.t + cueLen(x.c), { muted: true, rate: recRate, onTick: t => { drawLane(t); cueBanner(t, x.c); }, onEnd: clearCue }); };
 $('aOrig').onclick = async () => { await unlock(); stopAudio(); const x = curX(); if (!x) return;
   studioClip.play(x.c.t - PRE, x.c.t + cueLen(x.c) + .5, { muted: false, onTick: t => drawLane(t), onEnd: clearCue }); };
 $('aPlay').onclick = async () => { const x = curX(); if (!x) return; playRange(x.c.t - PRE, x.c.t + cueLen(x.c) + .3, [x.c]); };
@@ -946,8 +1046,8 @@ async function recordCue(x, stream) {
   const c = x.c, w0 = c.t - PRE, w1 = c.t + cueLen(c), mime = pickMime();
   const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
   const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
-  let recAt = w0; const done = new Promise(r => mr.onstop = r);
-  studioClip.play(w0, w1, { muted: true,
+  let recAt = w0; const done = new Promise(r => mr.onstop = r), rate = recRate;
+  studioClip.play(w0, w1, { muted: true, rate,
     onStart: t => { recAt = t; mr.start(100); $('recdot').hidden = false; },
     onTick: t => { drawLane(t); cueBanner(t, c); if (stopChain && mr.state === 'recording') { studioClip.stop(); mr.stop(); } },
     onEnd: () => { try { mr.stop(); } catch {} } });
@@ -955,9 +1055,9 @@ async function recordCue(x, stream) {
   $('recdot').hidden = true; $('cueban').hidden = true;
   if (stopChain || !chunks.length) return false;
   const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/mp4' });
-  const { wav, dur } = await processAudio(await blob.arrayBuffer());
+  const { wav, dur } = await processAudio(await blob.arrayBuffer(), 1 / rate);
   // w0 = 這段錄音對應的影片秒數（之後改提示秒數也不會跑掉）；不等上傳完，下一句可以馬上開始
-  saveRec(ckey(c), wav, dur, 0.05, { w0: Math.round(recAt * 1000) / 1000 }).catch(e => alert('存檔失敗：' + e.message));
+  saveRec(ckey(c), wav, dur, 0.05 * rate, { w0: Math.round(recAt * 1000) / 1000, rate }).catch(e => alert('存檔失敗：' + e.message));
   return true;
 }
 async function startRec(chain) {
@@ -1004,7 +1104,7 @@ function drawCueRows() {
   document.querySelectorAll('[data-cx]').forEach(el => el.oninput = () => editCues[+el.dataset.cx].x = el.value);
   document.querySelectorAll('[data-cd]').forEach(el => el.onclick = () => { editCues.splice(+el.dataset.cd, 1); drawCueRows(); });
 }
-$('eAdd').onclick = () => { const x = curX(); editCues.push({ id: 'n' + Date.now(), t: +studioClip.now().toFixed(1), r: x ? x.r : 'shaun', x: '（要發的聲音）' }); drawCueRows(); };
+$('eAdd').onclick = () => { const x = curX(); editCues.push({ id: 'n' + Date.now(), t: +studioClip.now().toFixed(1), r: x ? x.r : ROLES[0].id, x: '（要發的聲音）' }); drawCueRows(); };
 $('eSnow').onclick = () => $('eS').value = studioClip.now().toFixed(1);
 $('eEnow').onclick = () => $('eE').value = studioClip.now().toFixed(1);
 $('eSave').onclick = async () => {
@@ -1013,7 +1113,7 @@ $('eSave').onclick = async () => {
   if (!(e > s)) { $('eMsg').textContent = '結束要比開始晚喔'; return; }
   const old = segs[si];
   const nextSegs = segs.map((g, i) => i === si ? { s, e, story: $('eStory').value.trim() } : { ...g });
-  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ id: c.id || 'n' + Date.now() + Math.random(), t: +c.t, r: c.r, x: String(c.x).trim() })));
+  const nextCues = cues.filter(c => !(c.t >= old.s && c.t < old.e)).concat(editCues.filter(c => String(c.x).trim()).map(c => ({ id: c.id || 'n' + Date.now() + Math.random(), t: +c.t, r: c.r, x: String(c.x).trim(), ...(+c.d ? { d: +c.d } : {}) })));
   try { await setDoc(metaRef, { segs: nextSegs, cues: nextCues }, { merge: true }); $('eMsg').textContent = '✔ 已儲存（改了秒數的句子要重錄才會對齊）'; }
   catch (err) { $('eMsg').textContent = '儲存失敗：' + err.message; }
 };
@@ -1039,7 +1139,7 @@ function showCredits() {
   const c = $('credits');
   c.innerHTML = `<h3>🎬 謝謝收看</h3><div class="ln" style="color:#c9b6a3;font-size:20px">配音演員</div>` +
     ROLES.map(r => `<div class="ln">${r.icon} ${r.name}：${esc(assign[r.id] ? kidLabel(assign[r.id]) : '—')}</div>`).join('') +
-    `<div class="ln" style="color:#c9b6a3;font-size:16px;margin-top:12px">原作動畫：Shaun the Sheep（Aardman Animations）</div>`;
+    `<div class="ln" style="color:#c9b6a3;font-size:16px;margin-top:12px">原作動畫：粉紅豬小妹 Peppa Pig（Astley Baker Davies / Entertainment One）</div>`;
   c.hidden = false; confetti();
 }
 $('pOrig').onclick = () => runPremiere(false);
