@@ -201,6 +201,8 @@
   .credits { position:absolute; inset:0; z-index:4; background:#1d1410; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
   .credits h3 { margin:0 0 10px; font-size:42px; font-weight:400; }
   .credits .ln { font-size:24px; }
+  .bgrow { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:12px; font-size:17px; color:#7a5c45; }
+  .bgrow select { font:inherit; font-size:17px; padding:4px 10px; border:2px solid #f0d9b5; border-radius:10px; background:#fff; }
   .tacts { display:flex; gap:12px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
   .tact { border-radius:16px; padding:12px 24px; font-size:22px; background:#ffd23f; color:#3b2f2a; }
   .tact.teal { background:var(--teal); color:#fff; } .tact.gray { background:#6b5444; color:#fff; }
@@ -371,6 +373,8 @@
         <button class="tact teal" id="pDub">🎙 我們的配音版</button>
         <button class="tact" id="pStop">⏹ 停止</button>
       </div>
+      <div class="bgrow">配音版的背景聲音：<select id="pBg"></select>
+        音量 <input type="range" id="pBgVol" min="0" max="60" step="5"> <b id="pBgTxt"></b></div>
       <div class="note" id="pNote"></div>
     </div>
   </section>
@@ -391,6 +395,7 @@ import { getFirestore, doc, collection, onSnapshot, getDocs, setDoc, writeBatch,
   from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { TEACHER_PASSWORD, firebaseConfig, APP_ID, ROSTER } from './config.js';
 import { SCENES, COMIC, FX_TASKS } from './dubbing-art.js';
+import { TRACKS, renderTrack } from './storybook-music.js';
 
 /* ══════════════════════════════════════════════════════════════
    配音素材：粉紅豬小妹〈佩佩豬的咕咕鐘壞掉了〉（官方華語頻道，可以嵌入），0～127 秒
@@ -1338,16 +1343,48 @@ function renderPremiereNote() {
   const n = cues.filter(c => recMeta[ckey(c)]).length;
   $('pNote').textContent = n === cues.length ? '全部錄好了！' : `已經錄好 ${n} / ${cues.length} 句（沒錄的句子會沒有聲音）`;
 }
-function stopPremiere() { premClip?.stop(); stopAudio(); }
+function stopPremiere() { premClip?.stop(); stopAudio(); stopMusic(); }
+/* 配音版的背景聲音：
+   orig = 原片的聲音小小聲播（有背景音樂），有小朋友配音的那幾句，原片會自動變小聲，蓋掉原本的台詞
+   其他 = storybook 的配樂；none = 只有配音 */
+const BG_OPTS = [['orig', '🎞 原片背景（有配音時自動變小聲）']].concat(TRACKS.filter(t => t.id !== 'none').map(t => [t.id, `${t.icon} 配樂：${t.name}`])).concat([['none', '🔇 不要背景聲音']]);
+let bgMode = LS.get('dubBg', 'orig'), bgVol = +LS.get('dubBgVol', 30);
+$('pBg').innerHTML = BG_OPTS.map(([v, n]) => `<option value="${v}" ${v === bgMode ? 'selected' : ''}>${n}</option>`).join('');
+const drawBg = () => { $('pBgVol').value = bgVol; $('pBgTxt').textContent = bgVol + '%'; $('pBgVol').disabled = bgMode === 'none'; };
+$('pBg').onchange = () => { bgMode = $('pBg').value; LS.set('dubBg', bgMode); drawBg(); };
+$('pBgVol').oninput = () => { bgVol = +$('pBgVol').value; LS.set('dubBgVol', bgVol); drawBg(); };
+drawBg();
+let musicNode = null;
+function stopMusic() { try { musicNode?.src.stop(); } catch {} musicNode = null; }
+function startMusic(id, vol) {
+  const tr = renderTrack(id); if (!tr) return null;
+  const c = getCtx(), b = c.createBuffer(2, tr.left.length, tr.sampleRate); b.copyToChannel(tr.left, 0); b.copyToChannel(tr.right, 1);
+  const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; src.loop = true; g.gain.value = vol;
+  src.connect(g).connect(c.destination); src.start(); return musicNode = { src, g, vol };
+}
 async function runPremiere(dub) {
   await unlock(); stopPremiere(); $('pIntro').hidden = true; $('credits').hidden = true;
   if (!premClip) premClip = new Clip($('pvid'));
-  const tracks = [];
-  if (dub) for (const c of cues) { const m = recMeta[ckey(c)]; if (!m) continue; const buf = await loadRec(ckey(c)).catch(() => null); if (buf) tracks.push({ buf, at: (m.w0 ?? c.t - PRE) + (m.off || 0), done: false }); }
-  const S = segs[0].s, E = segs[segs.length - 1].e;
-  premClip.play(S, E, { muted: dub,
-    onTick: t => tracks.forEach(x => { if (!x.done && t >= x.at - .05 && t < x.at + x.buf.duration) { x.done = true; playBufAt(x.buf, 0, t - x.at); } }),
-    onEnd: () => { setTimeout(stopAudio, 400); if (dub) showCredits(); } });
+  const tracks = [], duck = [];
+  if (dub) for (const c of cues) { const m = recMeta[ckey(c)]; if (!m) continue; const buf = await loadRec(ckey(c)).catch(() => null); if (!buf) continue;
+    const at = (m.w0 ?? c.t - PRE) + (m.off || 0); tracks.push({ buf, at, done: false });
+    duck.push([Math.min(c.t - .4, at + PRE - .3), c.t + cueLen(c) + .35]); }   // 這幾秒原片要變小聲（原本的台詞在這裡）
+  const S = segs[0].s, E = segs[segs.length - 1].e, useOrig = dub && bgMode === 'orig' && bgVol > 0;
+  if (dub && bgMode !== 'orig' && bgMode !== 'none' && bgVol > 0) startMusic(bgMode, bgVol / 100 * .9);
+  let lastVol = -1;
+  premClip.play(S, E, { muted: dub, guide: useOrig ? 1 : 0,
+    onTick: t => {
+      tracks.forEach(x => { if (!x.done && t >= x.at - .05 && t < x.at + x.buf.duration) { x.done = true; playBufAt(x.buf, 0, t - x.at); } });
+      if (useOrig) {   // 進入有配音的句子前 0.25 秒慢慢變小聲，結束後慢慢回來
+        let f = 1; for (const [a, b] of duck) { if (t > a - .25 && t < b + .25) f = Math.min(f, t < a ? (a - t) / .25 : t > b ? (t - b) / .25 : 0); }
+        const v = Math.round(bgVol * Math.max(.08, f)); if (v !== lastVol) { premClip.p.setVolume(v); lastVol = v; }
+      }
+      if (musicNode) {   // 配樂：有配音的時候小聲一點
+        const on = tracks.some(x => t >= x.at + PRE - .3 && t < x.at + x.buf.duration);
+        musicNode.g.gain.setTargetAtTime(musicNode.vol * (on ? .45 : 1), getCtx().currentTime, .15);
+      }
+    },
+    onEnd: () => { setTimeout(() => { stopAudio(); stopMusic(); }, 400); if (dub) showCredits(); } });
 }
 function showCredits() {
   const c = $('credits');
